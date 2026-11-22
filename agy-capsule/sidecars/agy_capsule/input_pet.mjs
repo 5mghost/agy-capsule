@@ -149,6 +149,8 @@ ${layer('zz')}${layer('heart')}${layer('spark')}
 </svg>`;
 }
 export const PET_SPRITE_SVG = pixelSvg();
+// The same pixels, for tools that export the desktop pet frames (scripts/render-pet-assets.py).
+export const SPRITE_ART = { rows: SPRITE_ROWS, layers: SPRITE_LAYERS, palette: PALETTE };
 
 // Runs in the host page; serialized into the deck bundle, so it uses no imports.
 export function createInputPetRuntime(cssText, spriteSvg) {
