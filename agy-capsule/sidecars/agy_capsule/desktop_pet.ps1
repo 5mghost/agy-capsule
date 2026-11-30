@@ -471,6 +471,7 @@ $frameTimer.Add_Tick({
     $script:frameIndex = ($script:frameIndex + 1) % $script:frames.Count
     $sprite.Source = $script:frames[$script:frameIndex]
 })
+. (Join-Path $PSScriptRoot 'pet-atlas.ps1')
 
 $brush = { param($hex) [System.Windows.Media.BrushConverter]::new().ConvertFromString($hex) }
 function Update-SendState {
@@ -505,7 +506,7 @@ function Refresh-Pet {
     $noticeBar.Visibility = 'Collapsed'
     Update-SendState
     Update-Chrome
-    Show-Sprite $script:view.state
+    if ($petAtlas) { Update-AtlasPet } else { Show-Sprite $script:view.state }
 }
 function Set-ComposerOpen([bool]$open) {
     $isOpen = $composer.Visibility -eq 'Visible'
@@ -574,9 +575,12 @@ $face.Add_MouseMove({
     $point = $eventArgs.GetPosition($face)
     if ([Math]::Abs($point.X - $script:dragStart.X) -lt [System.Windows.SystemParameters]::MinimumHorizontalDragDistance -and
         [Math]::Abs($point.Y - $script:dragStart.Y) -lt [System.Windows.SystemParameters]::MinimumVerticalDragDistance) { return }
+    $script:petDragRow = if ($point.X -lt $script:dragStart.X) { 2 } else { 1 }
+    $script:petDragX = [System.Windows.Forms.Cursor]::Position.X
     $script:dragStart = $null
     $face.ReleaseMouseCapture()
-    try { $win.DragMove() } catch { }
+    $script:petDragging = $true
+    try { $win.DragMove() } catch { } finally { $script:petDragging = $false }
 })
 $face.Add_MouseLeftButtonUp({
     if ($null -eq $script:dragStart) { return }
@@ -655,6 +659,7 @@ $pipeTimer.Add_Tick({
     Refresh-Pet
 })
 $win.Add_Closed({
+    $atlasTimer.Stop()
     $pipeTimer.Stop()
     $frameTimer.Stop()
     if (-not $script:parentClosed) { Send-PetAction @{action='hide'} }
