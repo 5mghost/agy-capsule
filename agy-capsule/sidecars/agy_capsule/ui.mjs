@@ -56,7 +56,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: 'Statistics', sidebarSettings: 'Settings', sidebarFx: 'Models', sidebarNavigation: 'Sidebar view',
       settingsLanguage: 'Settings language', modelEffortPicker: 'Enhanced model capsule', nativeModelCapsule: 'Revert to native model capsule', nativeModelCapsuleTip: 'Reverting temporarily disables all features on this page.', hideModelTags: 'Hide model tags', hideDefaultEffort: 'Hide default effort', customizeModelList: 'Customize models', modelPickerEmpty: 'Enable the footer capsule and open an existing conversation to list its models.', modelPickerUnconfirmed: 'Selection unconfirmed. Check the native menu.', highlightActiveModel: 'Highlight active model', childRequestModel: 'Model used in the last request',
       hideUnavailableQuota: 'Hide absent quota windows',
-      showCacheHitInFooter: 'Cache hit rate', cacheHitDecimal: '1 decimal', compactionPrefix: '{n} comp · ', avgSpeedLabel: 'Session avg', showAvgTps: 'Session avg', showCompactionCount: 'Compaction count', showConversationUsage: 'Session usage', avgSpeedTip: 'Weighted average output speed across measured requests in this session (± standard deviation).', convUsageLabel: 'This chat', convUsageRequests: '{n} reqs', usageUncached: 'Uncached', usageCacheRead: 'Cache read', usageOutput: 'Output',
+      showCacheHitInFooter: 'Cache hit rate', cacheHitDecimal: '1 decimal', cacheMissSuffix: ' ({n} miss)', compactionPrefix: '{n} comp · ', avgSpeedLabel: 'Session avg', showAvgTps: 'Session avg', showCompactionCount: 'Compaction count', showConversationUsage: 'Session usage', avgSpeedTip: 'Weighted average output speed across measured requests in this session (± standard deviation).', convUsageLabel: 'This chat', convUsageRequests: '{n} reqs', usageUncached: 'Uncached', usageCacheRead: 'Cache read', usageOutput: 'Output',
       cacheHitRate: 'Cache hit rate',
       showCacheWarnings: 'Cache expiry alert',
       cacheWarnMin: 'Yellow alert (min)', cacheColdMin: 'Red alert (min)',
@@ -209,7 +209,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: '统计', sidebarSettings: '设置', sidebarFx: '模型', sidebarNavigation: 'Sidebar 页面',
       settingsLanguage: '设置语言', modelEffortPicker: '优化模型胶囊', nativeModelCapsule: '退回原生模型胶囊', nativeModelCapsuleTip: '退回后本页所有功能均暂时失效', hideModelTags: '隐藏模型标签', hideDefaultEffort: '隐藏默认强度', customizeModelList: '定制模型列表', modelPickerEmpty: '请启用底栏胶囊并打开已有对话，以列出该对话可用的模型。', modelPickerUnconfirmed: '尚未确认切换，请查看原生菜单。', highlightActiveModel: '突出当前模型', childRequestModel: '最近一次请求使用的模型',
       hideUnavailableQuota: '隐藏不存在的配额',
-      showCacheHitInFooter: '缓存命中率', cacheHitDecimal: '保留一位小数', compactionPrefix: '{n} 压·', avgSpeedLabel: '全对话平均', showAvgTps: '全对话均值', showCompactionCount: '显示压缩轮数', showConversationUsage: '全对话累计', avgSpeedTip: '本对话所有已测请求的加权平均生成速度（± 标准差）。', convUsageLabel: '全对话累计', convUsageRequests: '{n} 次', usageUncached: '非缓存输入', usageCacheRead: '缓存输入', usageOutput: '输出',
+      showCacheHitInFooter: '缓存命中率', cacheHitDecimal: '保留一位小数', cacheMissSuffix: ' ({n} 未命中)', compactionPrefix: '{n} 压·', avgSpeedLabel: '全对话平均', showAvgTps: '全对话均值', showCompactionCount: '显示压缩轮数', showConversationUsage: '全对话累计', avgSpeedTip: '本对话所有已测请求的加权平均生成速度（± 标准差）。', convUsageLabel: '全对话累计', convUsageRequests: '{n} 次', usageUncached: '非缓存输入', usageCacheRead: '缓存输入', usageOutput: '输出',
       cacheHitRate: '缓存命中率',
       showCacheWarnings: '缓存过期提醒',
       cacheWarnMin: '变黄时间（分钟）', cacheColdMin: '变红时间（分钟）',
@@ -362,7 +362,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: '統計', sidebarSettings: '設定', sidebarFx: '模型', sidebarNavigation: 'Sidebar 頁面',
       settingsLanguage: '設定語言', modelEffortPicker: '最佳化模型膠囊', nativeModelCapsule: '退回原生模型膠囊', nativeModelCapsuleTip: '退回後本頁所有功能均暫時失效', hideModelTags: '隱藏模型標籤', hideDefaultEffort: '隱藏預設強度', customizeModelList: '自訂模型清單', modelPickerEmpty: '請啟用底欄膠囊並開啟已有對話，以列出該對話可用的模型。', modelPickerUnconfirmed: '尚未確認切換，請查看原生選單。', highlightActiveModel: '突出目前模型', childRequestModel: '最近一次請求使用的模型',
       hideUnavailableQuota: '隱藏不存在的配額',
-      showCacheHitInFooter: '快取命中率', cacheHitDecimal: '保留一位小數', compactionPrefix: '{n} 壓·', avgSpeedLabel: '全對話平均', showAvgTps: '全對話均值', showCompactionCount: '顯示壓縮輪數', showConversationUsage: '全對話累計', avgSpeedTip: '本對話所有已測請求的加權平均生成速度（± 標準差）。', convUsageLabel: '全對話累計', convUsageRequests: '{n} 次', usageUncached: '非快取輸入', usageCacheRead: '快取輸入', usageOutput: '輸出',
+      showCacheHitInFooter: '快取命中率', cacheHitDecimal: '保留一位小數', cacheMissSuffix: ' ({n} 未命中)', compactionPrefix: '{n} 壓·', avgSpeedLabel: '全對話平均', showAvgTps: '全對話均值', showCompactionCount: '顯示壓縮輪數', showConversationUsage: '全對話累計', avgSpeedTip: '本對話所有已測請求的加權平均生成速度（± 標準差）。', convUsageLabel: '全對話累計', convUsageRequests: '{n} 次', usageUncached: '非快取輸入', usageCacheRead: '快取輸入', usageOutput: '輸出',
       cacheHitRate: '快取命中率',
       showCacheWarnings: '快取過期提醒',
       cacheWarnMin: '變黃時間（分鐘）', cacheColdMin: '變紅時間（分鐘）',
@@ -532,10 +532,14 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     const state = !warn ? '' : seconds >= coldSec ? t.cacheCold.replace('{m}', String(coldMin)) : seconds >= warnSec ? t.cacheWarning.replace('{m}', String(coldMin)) : '';
     return `${t.cachedInput}: ${formatTokens(data.cachedIn ?? 0)} / ${formatTokens(context)} tokens · ${t.lastActivity}: ${age}${state ? ' · ' + state : ''}`;
   }
-  function cacheView(data = {}, prefs = {}, nowMs = Date.now()) {
+  function cacheView(data = {}, prefs = {}, nowMs = Date.now(), labels = null) {
     const ctx = data.contextTokens || 0;
     const cached = data.cachedIn || 0;
     const hitPct = ctx > 0 ? ((cached / ctx) * 100).toFixed(prefs?.cacheHitDecimal === true ? 1 : 0) : '0';
+    const missCount = Number(data.cacheMissCount) || 0;
+    const dict = labels || dictionaries[locale(prefs)] || dictionaries.en;
+    const missSuffix = missCount > 0 ? String(dict.cacheMissSuffix || ' ({n} miss)').replace('{n}', String(missCount)) : '';
+    const hitText = hitPct + '%' + missSuffix;
     const warn = prefs?.showCacheWarnings !== false;
     const { warnSec, coldSec } = cacheThresholds(prefs);
     const indicator = ['ring', 'bar'].includes(prefs?.cacheIndicator) ? prefs.cacheIndicator : 'icon';
@@ -553,7 +557,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       return {
         status: 'cold', indicator, progress: 1, progressPct: '100%', progressColor,
         iconSvg,
-        valColor: '', valDeco: 'line-through', valOp: '0.5', text: hitPct + '%', countdown: '',
+        valColor: '', valDeco: 'line-through', valOp: '0.5', text: hitText, countdown: '',
         ctxIconColor: 'rgba(208, 122, 128, 0.88)',
       };
     }
@@ -566,7 +570,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       return {
         status: 'warning', indicator, progress, progressPct, progressColor,
         iconSvg,
-        valColor: '#d4940a', valDeco: 'none', valOp: '1', text: hitPct + '%', countdown: '~' + remMin + 'm',
+        valColor: '#d4940a', valDeco: 'none', valOp: '1', text: hitText, countdown: '~' + remMin + 'm',
         ctxIconColor: 'rgba(206, 168, 92, 0.88)',
       };
     }
@@ -577,7 +581,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     return {
       status: 'fresh', indicator, progress, progressPct, progressColor,
       iconSvg,
-      valColor: '', valDeco: 'none', valOp: '1', text: hitPct + '%', countdown: '',
+      valColor: '', valDeco: 'none', valOp: '1', text: hitText, countdown: '',
       ctxIconColor: '',
     };
   }
@@ -955,7 +959,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     return t;
   }
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return { version: 106, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, compactionPrefix, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, conversationUsageMarkup, renderConversationUsage, ...turnMethods };
+  return { version: 107, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, compactionPrefix, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, conversationUsageMarkup, renderConversationUsage, ...turnMethods };
 }
 
-export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 106) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;
+export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 107) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;

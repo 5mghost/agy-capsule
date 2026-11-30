@@ -343,7 +343,7 @@ export function readConversationSnapshot(dbPath, includeTurnMetrics = true) {
   const totalOutputTokens = Math.round(rawOut * genScale);
   const totalThinkingTokens = Math.round(rawThink * genScale);
 
-  let turnQueue, requestError, turnSpeed = null, childTurnMetrics = null;
+  let turnQueue, requestError, turnSpeed = null, childTurnMetrics = null, cacheMissCount = 0;
   if (subagent) {
     // Parent messages and task notifications can start fresh executions without
     // a USER_INPUT step. Never roll previous executions into this one's alerts.
@@ -358,6 +358,7 @@ export function readConversationSnapshot(dbPath, includeTurnMetrics = true) {
       const linked = request.stepIndices.map(idx => executionByStep.get(idx)).filter(Boolean);
       return linked.length > 0 && linked.every(id => id === executionId);
     }) : [];
+    cacheMissCount = requests.filter(r => r.contextTokens > 0 && r.cachedIn === 0).length;
     const childExecutors = executors.filter(item => item.executionId === executionId);
     turnQueue = summarizeTurnQueue(requests, steps, steps[0]?.idx, childExecutors, true);
     requestError = visibleLocalRequestError(requests.at(-1), steps);
@@ -381,6 +382,11 @@ export function readConversationSnapshot(dbPath, includeTurnMetrics = true) {
     turnQueue = summarizeTurnQueue(parsedRequests, turnSteps, userStepIndex, executors);
     turnSpeed = summarizeTurnSpeed(parsedRequests, turnSteps, userStepIndex);
     requestError = visibleLocalRequestError(latestTurnRequest, turnSteps);
+    cacheMissCount = parsedRequests.filter(r =>
+      r.contextTokens > 0
+      && (userStepIndex === null || r.lastStepIndex < 0 || r.lastStepIndex >= userStepIndex)
+      && r.cachedIn === 0
+    ).length;
   }
 
   const conversationSpeed = summarizeConversationSpeed(parsedRequests);
@@ -408,6 +414,7 @@ export function readConversationSnapshot(dbPath, includeTurnMetrics = true) {
     tpsStdDev: conversationSpeed.tpsStdDev,
     measuredSpeedRequests: conversationSpeed.measuredRequests,
     compactionCount,
+    cacheMissCount,
     conversationUsage,
     turnQueue,
     turnMetrics: subagent ? childTurnMetrics : includeTurnMetrics
