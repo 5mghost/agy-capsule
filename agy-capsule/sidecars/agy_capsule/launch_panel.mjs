@@ -191,7 +191,7 @@ export const LAUNCH_PANEL_CSS = `
 .urow{display:inline-flex;gap:14px;white-space:nowrap}
 .urow b{font-weight:500;font-variant-numeric:tabular-nums;margin-left:5px;color:var(--lp-fg)}
 .grid{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:3px}
-.grid i{display:block;aspect-ratio:1;border-radius:2.5px}
+.grid i{display:block;aspect-ratio:1;border-radius:max(2.5px,18%)}
 `;
 
 // Runs in the host page. It is serialized into the deck bundle, so it uses no imports.
@@ -296,7 +296,7 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
     const owner = box?.closest('[data-media-drop-scope]');
     return box && owner ? { box, owner } : null;
   };
-  const markup = (v, layout, dark, bg, minHeight) => {
+  const markup = (v, layout, dark, bg, minHeight, fitWeeks = 0) => {
     const hasImage = Boolean(v.wallpaperKey && wallpaper.key === v.wallpaperKey && wallpaper.url);
     const base = saturate((hasImage && tints.get(wallpaper.key)) || hexRgb(v.accent), 1.15);
     const tint = mix(base, bg, dark ? 0.72 : 0.8), tint2 = mix(base, bg, dark ? 0.86 : 0.92);
@@ -339,7 +339,7 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
     if (v.heat?.length) {
       // Week count follows the width, so the grid always spans the same width as the rows above.
       const infoWidth = (host?.offsetWidth || v.width) * (hasImage && layout === 'side' ? 1 - clamp(v.imageWidth, 20, 60) / 100 : 1) - 42;
-      const weeks = clamp(Math.round((infoWidth + 3) / 14), 8, v.heat.length);
+      const weeks = clamp(fitWeeks || Math.round((infoWidth + 3) / 14), 8, v.heat.length);
       const columns = v.heat.slice(-weeks);
       const active = columns.flat().filter(cell => cell && cell[0] > 0).length;
       const caption = (usageRow && infoWidth < 420 ? v.labels.weeks : v.labels.weeks + ' · ' + v.labels.active).replace('{n}', String(weeks)).replace('{d}', String(active));
@@ -387,6 +387,34 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
     const key = [minHeight, sig, wallpaper.key, tints.get(wallpaper.key) ? 1 : 0, width, layout, dark, bg.join(), minute].join('|');
     if (key !== rendered) {
       host.shadowRoot.innerHTML = markup(view, layout, dark, bg, minHeight);
+      // A card taller than its content gives the spare height to the heatmap: fewer weeks, larger
+      // cells, so the text column fills the card instead of floating in the middle.
+      const info = minHeight ? host.shadowRoot.querySelector('.info') : null;
+      const grid = info?.querySelector('.grid');
+      if (grid) {
+        const style = getComputedStyle(info);
+        const inner = info.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const first = info.firstElementChild.getBoundingClientRect(), last = info.lastElementChild.getBoundingClientRect();
+        const spare = inner - (last.bottom - first.top);
+        if (spare > 24) {
+          const gap = 3, cell = Math.min(20, (grid.clientHeight + spare - 6 * gap) / 7);
+          const weeks = clamp(Math.ceil((grid.clientWidth + gap) / (cell + gap)), 8, view.heat.length);
+          if (weeks < grid.style.gridTemplateColumns.split(',')[0].replace(/\D/g, '')) host.shadowRoot.innerHTML = markup(view, layout, dark, bg, minHeight, weeks);
+        }
+      }
+      // Whatever height is still spare opens up the space between sections and enlarges the greeting.
+      const column = minHeight ? host.shadowRoot.querySelector('.info') : null;
+      if (column?.children.length > 1) {
+        const style = getComputedStyle(column);
+        const inner = column.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const span = column.lastElementChild.getBoundingClientRect().bottom - column.firstElementChild.getBoundingClientRect().top;
+        const rest = inner - span;
+        if (rest > 24) {
+          const greet = column.querySelector('.greet');
+          if (greet && rest > 120) greet.style.fontSize = '32px';
+          column.style.gap = Math.round(18 + Math.min(26, rest / (column.children.length + 1))) + 'px';
+        }
+      }
       rendered = key;
     }
     const height = host.offsetHeight;
