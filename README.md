@@ -192,6 +192,15 @@ node --test "test/*.test.mjs"
 
 浏览器回归是可选的。装好 Playwright 和 Chromium 后，可单独运行 `node test/browser-regressions.mjs`。
 
+### 设置页 UI 规范
+
+在 `agy-capsule/sidecars/agy_capsule/sidebar_ui.mjs` 中新增或调整设置项时，统一遵循以下约定：
+
+- **分组标题（`.settings-scope`）**：简单分组直接使用 `<div class="settings-scope" data-settings-scope="..." data-i18n="..."></div>`；需要整组说明时加上 `.metric-setting`，内部包一层 `<div class="setting-head" tabindex="0" aria-describedby="help-...">`，再配 `.setting-help-dot` 与 `.metric-help`。
+- **问号图标与悬停提示（`.setting-help-dot` + `.metric-help`）**：不要把大段解释文字直接铺在卡片内部。需说明的卡片或分组统一在容器上加 `.metric-setting`，在 `.setting-head` 内放置 `<span class="setting-help-dot" aria-hidden="true">?</span>`，并在 `.setting-head` 同级紧随其后放置 `<div class="metric-help" id="help-..." role="tooltip" data-i18n="..."></div>`（`aria-describedby` 指向该 `id`）。悬停 `.setting-head` 或键盘聚焦时自动浮现，支持 `Escape` 临时关闭。
+- **选项卡片与预览**：开关/选择器使用 `.setting-card` 与 `data-setting-card="<key>"`；分段/色板按钮尽量复用 `data-pick-setting="<key>"` + `data-pick-value="<val>"` 统一走 `saveSettings`；有实时预览的卡片将预览区放在卡片底部（`aria-hidden="true"`）并随 `syncSettingsUi` 同步状态。
+- **多语言与校验**：所有可见文案（含 tooltip 与预览示例）均需在 `ui.mjs` 的 `en`、`zh-CN`、`zh-TW` 三套词典中补齐；配置项需在 `settings.mjs` 的 `DEFAULT_SETTINGS` 与 `choices` / `numericRanges` 中登记校验。
+
 ## 其他场景
 
 - **子 Agent 对话**：打开子 Agent 对话时，底部除额度胶囊外具备完整的底栏功能（模型为只读，本轮统计按最近一次执行计算）。缺少对应记录时隐藏该胶囊；父对话的模型和数据不会被拿来补位。

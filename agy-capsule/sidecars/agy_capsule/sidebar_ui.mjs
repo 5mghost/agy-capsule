@@ -4,6 +4,7 @@ import { createUsagePresentation } from './usage_ui.mjs';
 import { EFFORT_BAR_CSS, EFFORT_TRACK_MARKUP } from './effort_bar.mjs';
 import { createMotionThemes } from './motion_themes.mjs';
 import { createVersionPanel } from './version_ui.mjs';
+import { BUBBLE_COLOR_PRESETS } from './bubble_colors.mjs';
 
 export const PANEL_VERSION = 171;
 const presentation = createPresentation();
@@ -14,6 +15,7 @@ const PV_SVG = {
   cal: '<svg class="pv-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
   warn: '<svg class="pv-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><circle cx="12" cy="17" r=".8" fill="currentColor"/></svg>',
   check: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="2 6.5 4.8 9.2 10 3"/></svg>',
+  edit: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5a1.8 1.8 0 0 1 2.5 2.5L5.5 13.5 2 14l.5-3.5Z"/></svg>',
   ring: '<svg width="13" height="13" viewBox="0 0 18 18" style="transform:rotate(-90deg);flex-shrink:0"><circle cx="9" cy="9" r="6.5" fill="none" stroke="rgba(142,142,147,0.28)" stroke-width="2.4"/><circle cx="9" cy="9" r="6.5" fill="none" stroke="#4ea84e" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="40.84" stroke-dashoffset="6.1"/></svg>',
 };
 
@@ -34,8 +36,8 @@ const PV_CARD_PREVIEW = {
   </div>`,
   showContextWarnings: `<div class="pv-ctx-warn">
     <span class="pv-pill pv-cw-1">${PV_SVG.db}<span class="pv-cw-val">40%</span></span>
-    <span class="pv-pill pv-cw-2">${PV_SVG.db}<span class="pv-cw-val">75%</span></span>
-    <span class="pv-pill pv-cw-3">${PV_SVG.db}<span class="pv-cw-val">90%</span></span>
+    <span class="pv-pill pv-cw-2">${PV_SVG.db}<span class="pv-cw-val" data-ctx-pv="warn">75%</span></span>
+    <span class="pv-pill pv-cw-3">${PV_SVG.db}<span class="pv-cw-val" data-ctx-pv="critical">90%</span></span>
   </div>`,
   showRequestErrors: `<div class="pv-err-strip">
     <span class="pv-pill">${PV_SVG.db}<span>42%</span></span>
@@ -139,7 +141,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     body {
       margin: 0;
       padding: 0;
-      font-family: "Source Han Sans CN", "思源黑体 CN", "Source Han Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-family: var(--agy-font-family, "Noto Sans SC", "Source Han Sans CN", "思源黑体 CN", "Source Han Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif);
       font-weight: 400;
       font-variation-settings: normal;
       font-variant-ligatures: normal;
@@ -471,11 +473,12 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     @media(prefers-reduced-motion:reduce) { .sidebar-toggle-thumb { transition: none; } }
     @media(pointer:coarse) { .sidebar-tabs button { min-height: 44px; } }
     .nowrap { white-space: nowrap; }
-    .settings-scope { margin-top: 8px; padding: 10px 0 4px; border-top: 1px solid var(--border, rgba(142,142,147,.22)); font-size: 12px; font-weight: 600; color: var(--muted-foreground, #8e8e93); letter-spacing: .01em; }
+    .settings-scope { display: flex; align-items: center; gap: 7px; margin-top: 12px; padding: 6px 0 4px; font-size: 13px; font-weight: 600; color: var(--foreground, #ebebeb); letter-spacing: .01em; }
+    .settings-scope::before { content: ''; width: 3px; height: 13px; border-radius: 2px; background: var(--agy-theme-accent, #3b82f6); flex: none; }
     .settings-scope.metric-setting { position: relative; }
     .settings-scope.metric-setting > .setting-head:focus-visible { outline: 2px solid #388bfd; outline-offset: 2px; border-radius: 4px; }
     .settings-scope .metric-help { font-weight: 400; font-size: 12px; letter-spacing: normal; }
-    .settings-scope-title { font-size: 12px; font-weight: 600; color: var(--muted-foreground, #8e8e93); }
+    .settings-scope-title { font-size: 13px; font-weight: 600; color: var(--foreground, #ebebeb); }
     .setting-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.24)) 55%, transparent); background: transparent; }
     .settings > .setting-card:first-child, .settings-scope + .setting-card { border-top: 0; }
     [data-parent-off="true"], .settings-fx[data-native-capsule="true"] > :not(.fx-native-scope) { opacity: .45; }
@@ -500,8 +503,8 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .setting-check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; cursor: pointer; }
     .setting-check input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; margin: 0; flex-shrink: 0; width: 28px; height: 15px; border-radius: 99px; background: color-mix(in srgb, var(--foreground, #ebebeb) 13%, transparent); border: 1px solid color-mix(in srgb, var(--foreground, #ebebeb) 16%, transparent); cursor: pointer; transition: background .18s ease, border-color .18s ease; }
     .setting-check input[type="checkbox"]::after { content: ""; position: absolute; top: 1.5px; left: 1.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted-foreground, #8e8e93); transform: translateX(0); transition: transform .18s cubic-bezier(.22,1,.36,1), background .18s ease; }
-    .setting-check input[type="checkbox"]:checked { background: rgba(78, 168, 78, .24); border-color: rgba(78, 168, 78, .65); }
-    .setting-check input[type="checkbox"]:checked::after { transform: translateX(13px); background: #4ea84e; }
+    .setting-check input[type="checkbox"]:checked { background: color-mix(in srgb, var(--agy-theme-accent, #3b82f6) 24%, transparent); border-color: color-mix(in srgb, var(--agy-theme-accent, #3b82f6) 65%, transparent); }
+    .setting-check input[type="checkbox"]:checked::after { transform: translateX(13px); background: var(--agy-theme-accent, #3b82f6); }
     .setting-check input[type="checkbox"]:focus-visible { outline: 2px solid #388bfd; outline-offset: 1px; }
     .setting-check > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .setting-help-dot { flex-shrink: 0; width: 15px; height: 15px; padding: 0; border-radius: 50%; border: 1px solid var(--border, rgba(142,142,147,.4)); background: transparent; color: var(--muted-foreground, #8e8e93); font: inherit; font-size: 10.5px; line-height: 13px; text-align: center; cursor: help; }
@@ -518,24 +521,29 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .setting-option-card[data-checked="false"] .setting-opts { opacity: .45; pointer-events: none; }
     .setting-opts-extra { display: inline-flex; }
     .setting-seg { display: inline-flex; flex-shrink: 0; padding: 2px; gap: 2px; border-radius: 6px; background: color-mix(in srgb, var(--foreground, #ebebeb) 6%, transparent); border: 1px solid color-mix(in srgb, var(--foreground, #ebebeb) 12%, transparent); }
-    .setting-seg-opt { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 17px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted-foreground, #8e8e93); font: inherit; cursor: pointer; transition: background .18s ease, color .18s ease, border-color .18s ease; }
+    .setting-seg-opt { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 18px; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted-foreground, #8e8e93); font: inherit; cursor: pointer; transition: background .18s ease, color .18s ease, border-color .18s ease; }
     .setting-seg-opt:hover { color: var(--foreground, #ebebeb); }
-    .setting-seg-opt[data-active="true"] { background: color-mix(in srgb, var(--foreground, #ebebeb) 14%, var(--card, #222225)); border-color: color-mix(in srgb, var(--foreground, #ebebeb) 18%, transparent); color: #4ea84e; }
+    .setting-seg-opt[data-active="true"] { background: color-mix(in srgb, var(--foreground, #ebebeb) 14%, var(--card, #222225)); border-color: color-mix(in srgb, var(--foreground, #ebebeb) 18%, transparent); color: var(--agy-theme-accent, #3b82f6); }
     .setting-seg-opt:focus-visible, .pv-field-toggle:focus-visible { outline: 2px solid #388bfd; outline-offset: 1px; }
+    .pv-detail-pop { display: flex; align-items: stretch; gap: 6px; margin: 2px 0 0; }
+    .pv-detail-pop[data-open="false"] { display: none; }
+    .pv-detail-rail { display: flex; flex-direction: column; justify-content: center; gap: 4px; flex: none; }
+    .pv-detail-rail .setting-seg { flex-direction: column; }
+    .pv-detail-pop > .pv-detail-card { flex: 0 1 280px; min-width: 0; }
     .pv-detail-pop[data-layout="rows"] > [data-for-layout="columns"],
     .pv-detail-pop[data-layout="columns"] > [data-for-layout="rows"] { display: none; }
     .pv-fields { display: flex; flex-direction: column; }
     .pv-field-row { display: grid; grid-template-columns: 8px repeat(4, minmax(0, 1fr)) 22px; align-items: center; column-gap: 6px; padding: 1px 0; border-radius: 4px; transition: box-shadow .12s ease; }
     .pv-field-row[draggable="true"] { cursor: grab; }
     .pv-field-row[data-dragging="true"] { opacity: .5; }
-    .pv-field-row[data-drop="before"] { box-shadow: inset 0 2px 0 #4ea84e; }
-    .pv-field-row[data-drop="after"] { box-shadow: inset 0 -2px 0 #4ea84e; }
+    .pv-field-row[data-drop="before"] { box-shadow: inset 0 2px 0 var(--agy-theme-accent, #3b82f6); }
+    .pv-field-row[data-drop="after"] { box-shadow: inset 0 -2px 0 var(--agy-theme-accent, #3b82f6); }
     .pv-field-grip { width: 6px; height: 10px; opacity: .55; background-image: radial-gradient(currentColor 1px, transparent 1.2px); background-size: 3px 3.4px; }
     .pv-field-row[data-on="false"] .pv-field-grip { visibility: hidden; }
     .pv-field-cell { min-width: 0; padding-left: 5px; border-left: 2px solid var(--pv-c); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pv-field-row[data-on="false"] .pv-field-cell { border-left-color: transparent; text-decoration: line-through; opacity: .5; }
-    .pv-field-toggle { position: relative; justify-self: end; width: 22px; height: 12px; padding: 0; border-radius: 99px; background: rgba(78, 168, 78, .24); border: 1px solid rgba(78, 168, 78, .65); cursor: pointer; transition: background .18s ease, border-color .18s ease; }
-    .pv-field-toggle::after { content: ""; position: absolute; top: 1px; left: 11px; width: 8px; height: 8px; border-radius: 50%; background: #4ea84e; transition: left .18s cubic-bezier(.22,1,.36,1), background .18s ease; }
+    .pv-field-toggle { position: relative; justify-self: end; width: 22px; height: 12px; padding: 0; border-radius: 99px; background: color-mix(in srgb, var(--agy-theme-accent, #3b82f6) 24%, transparent); border: 1px solid color-mix(in srgb, var(--agy-theme-accent, #3b82f6) 65%, transparent); cursor: pointer; transition: background .18s ease, border-color .18s ease; }
+    .pv-field-toggle::after { content: ""; position: absolute; top: 1px; left: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--agy-theme-accent, #3b82f6); transition: left .18s cubic-bezier(.22,1,.36,1), background .18s ease; }
     .pv-field-toggle[aria-checked="false"] { background: color-mix(in srgb, var(--foreground, #ebebeb) 13%, transparent); border-color: color-mix(in srgb, var(--foreground, #ebebeb) 16%, transparent); }
     .pv-field-toggle[aria-checked="false"]::after { left: 1px; background: var(--muted-foreground, #8e8e93); }
     .seg-ico { display: inline-flex; width: 11px; height: 9px; }
@@ -549,10 +557,27 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .pv-live .item-label, .pv-live .item-k, .pv-live .item-pct, .pv-live .turn-bar-label, .pv-live .turn-bar-short, .pv-live .turn-bar-val { font-size: 11.5px; }
     .pv-live .list, .pv-live .turn-bar-list { row-gap: 4px; }
     .pv-pick-inline { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; }
-    .pv-swatch { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 27px; padding: 4px 6px; border-radius: 5px; border: 1px solid var(--border, rgba(142,142,147,.28)); background: var(--card, #222225); color: var(--muted-foreground, #8e8e93); font: inherit; font-size: 11px; cursor: pointer; transition: border-color .12s ease, color .12s ease; }
-    .pv-swatch-icon { min-width: 38px; padding: 4px 10px; }
+    .pv-swatch { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 24px; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border, rgba(142,142,147,.28)); background: var(--card, #222225); color: var(--muted-foreground, #8e8e93); font: inherit; font-size: 11px; cursor: pointer; transition: border-color .12s ease, color .12s ease; }
+    .pv-swatch-icon { min-width: 38px; padding: 2px 10px; }
     .pv-swatch:hover { background: var(--secondary, #303034); color: var(--foreground, #ebebeb); }
-    .pv-swatch[data-active="true"] { border-color: #2b7fff; color: var(--foreground, #ebebeb); background: color-mix(in srgb, #2b7fff 14%, var(--card, #222225)); font-weight: 500; }
+    .pv-swatch[data-active="true"] { border-color: var(--agy-theme-accent, #3b82f6); color: var(--foreground, #ebebeb); background: color-mix(in srgb, var(--agy-theme-accent, #3b82f6) 14%, var(--card, #222225)); font-weight: 500; }
+    .pv-font-ctrl { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; min-width: 0; max-width: 64%; }
+    .pv-font-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; max-width: 100%; height: 24px; padding: 0 8px; border-radius: 5px; border: 1px solid var(--border, rgba(142,142,147,.28)); background: var(--card, #222225); color: var(--foreground, #ebebeb); font: inherit; font-size: 12px; cursor: pointer; transition: border-color .12s ease, background-color .12s ease; }
+    .pv-font-trigger:hover { background: var(--secondary, #303034); }
+    .pv-font-trigger[aria-expanded="true"] { border-color: var(--agy-theme-accent, #3b82f6); }
+    .pv-font-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pv-font-chevron { font-size: 10px; color: var(--muted-foreground, #8e8e93); flex: none; transition: transform .15s ease; }
+    .pv-font-trigger[aria-expanded="true"] .pv-font-chevron { transform: rotate(180deg); }
+    .pv-font-pop { margin-top: 8px; padding: 8px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.28)) 85%, transparent); background: color-mix(in srgb, var(--foreground, #ebebeb) 4%, var(--background, #141414)); display: flex; flex-direction: column; gap: 8px; }
+    .pv-font-pop[hidden] { display: none; }
+    .pv-font-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pv-font-group { display: flex; flex-direction: column; gap: 4px; }
+    .pv-font-sub-label { font-size: 11px; color: var(--muted-foreground, #8e8e93); }
+    .pv-font-input { width: 100%; box-sizing: border-box; min-width: 0; padding: 4px 7px; font: inherit; font-size: 12px; color: var(--foreground, #ebebeb); background: var(--card, #222225); border: 1px solid var(--border, #444); border-radius: 5px; user-select: text; }
+    .pv-font-input:focus { outline: 2px solid #388bfd; outline-offset: 0; border-color: transparent; }
+    .pv-font-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+    .pv-font-preset { min-height: 22px; padding: 2px 7px; font-size: 11px; }
+    .pv-font-apply { width: 24px; min-width: 24px; min-height: 24px; padding: 0; color: #4ea84e; }
     .pv-ico-layout { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 12px; flex-shrink: 0; }
     .pv-ico-layout i { display: block; width: 5px; border: 1.2px solid currentColor; border-radius: 1.5px; }
     .pv-il-tall { height: 12px; }
@@ -566,7 +591,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .pv-ico-bar { width: 16px; height: 4px; border-radius: 99px; background: rgba(142,142,147,.3); overflow: hidden; flex-shrink: 0; }
     .pv-ico-bar i { display: block; width: 78%; height: 100%; background: #4ea84e; border-radius: inherit; }
     /* Active model highlight: state-driven */
-    .pv-active-model { display: flex; flex-direction: column; gap: 4px; }
+    .pv-active-model { display: flex; flex-direction: column; gap: 4px; padding: 7px 9px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.28)) 70%, transparent); background: color-mix(in srgb, var(--foreground, #ebebeb) 4%, var(--background, #141414)); }
     .pv-qm-row { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 6px; transition: opacity .2s ease; }
     .pv-qm-name { display: inline-flex; align-items: center; gap: 4px; color: var(--foreground, #ebebeb); font-weight: 500; }
     .pv-qm-dot { width: 4.5px; height: 4.5px; border-radius: 50%; background: #4ea84e; opacity: 0; transform: scale(.5); transition: opacity .2s ease, transform .2s ease; }
@@ -587,12 +612,20 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     /* Cache expiry alert: unchecked all neutral, checked 3m+ yellow icon, 4m+ red icon */
     .setting-thresholds { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex-shrink: 0; transition: opacity .18s ease; }
     .setting-threshold-card[data-checked="false"] .setting-thresholds { opacity: .42; pointer-events: none; }
-    .setting-num { display: inline-flex; align-items: center; gap: 3px; height: 21px; padding: 0 5px; border-radius: 5px; background: color-mix(in srgb, var(--foreground, #ebebeb) 6%, transparent); border: 1px solid color-mix(in srgb, var(--foreground, #ebebeb) 12%, transparent); font-size: 11.5px; color: var(--muted-foreground, #8e8e93); font-variant-numeric: tabular-nums; transition: border-color .15s ease, background .15s ease; }
-    .setting-num:focus-within { border-color: #388bfd; background: color-mix(in srgb, var(--foreground, #ebebeb) 9%, var(--card, #222225)); }
+    .pv-threshold-row { display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 22px; }
+    .pv-threshold-row .setting-preview { padding-left: 0; }
+    .setting-threshold-card:not([data-editing="true"]) .setting-thresholds { display: none; }
+    .setting-threshold-card[data-editing="true"] .setting-preview { display: none; }
+    .pv-edit-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted-foreground, #8e8e93); cursor: pointer; flex: none; transition: color .15s ease, background-color .15s ease; }
+    .pv-edit-btn:hover { color: var(--foreground, #ebebeb); background: color-mix(in srgb, var(--foreground, #ebebeb) 8%, transparent); }
+    .setting-threshold-card[data-editing="true"] .pv-edit-btn { color: var(--agy-theme-accent, #3b82f6); }
+    .setting-threshold-card[data-checked="false"] .pv-edit-btn { opacity: .42; pointer-events: none; }
+    .setting-num { display: inline-flex; align-items: center; gap: 3px; height: 19px; padding: 0 5px; border-radius: 5px; background: color-mix(in srgb, var(--foreground, #ebebeb) 6%, transparent); border: 1px solid color-mix(in srgb, var(--foreground, #ebebeb) 12%, transparent); font-size: 11px; line-height: 1; color: var(--muted-foreground, #8e8e93); font-variant-numeric: tabular-nums; transition: border-color .15s ease, background .15s ease; }
+    .setting-num:focus-within { border-color: var(--agy-theme-accent, #3b82f6); background: color-mix(in srgb, var(--foreground, #ebebeb) 9%, var(--card, #222225)); }
     .setting-num-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
     .setting-num-warn { background: #d4940a; }
     .setting-num-cold { background: #e06c75; }
-    .setting-num input[type="number"] { width: 26px; padding: 0; border: 0; background: transparent; color: var(--foreground, #ebebeb); font: inherit; text-align: right; outline: none; appearance: textfield; -moz-appearance: textfield; }
+    .setting-num input[type="number"] { width: calc(var(--digits, 1) * 1ch + 2px); min-width: 1ch; max-width: 4ch; padding: 0; border: 0; background: transparent; color: var(--foreground, #ebebeb); font: inherit; text-align: right; outline: none; appearance: textfield; -moz-appearance: textfield; }
     .setting-num input[type="number"]::-webkit-inner-spin-button,
     .setting-num input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .setting-num-unit { opacity: .75; }
@@ -908,6 +941,22 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .fx-pv-ticks { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
     .fx-pv-tick { position: absolute; top: 50%; width: 3px; height: 3px; border-radius: 50%; transform: translate(-50%, -50%); transition: opacity .16s ease, background-color .16s ease; }
     .fx-pv-track[data-shape="claude"] .fx-pv-tick { width: 2.5px; height: 5px; border-radius: 1px; }
+    .pv-bubble-card { display: flex; flex-direction: column; gap: 8px; }
+    .pv-bubble-card > .setting-head { justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+    .pv-bubble-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .pv-bubble-left .setting-check { flex: 0 1 auto; }
+    .pv-bubble-strip { display: inline-flex; align-items: stretch; flex: none; height: 18px; border-radius: 5px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.38)) 85%, transparent); transition: opacity .15s ease; }
+    .pv-bubble-card[data-checked="false"] .pv-bubble-strip { opacity: .45; }
+    .pv-bubble-seg { width: 17px; height: 100%; padding: 0; border: 0; cursor: pointer; position: relative; transition: filter .12s ease; }
+    .pv-bubble-seg:first-child { border-radius: 4px 0 0 4px; }
+    .pv-bubble-seg:last-child { border-radius: 0 4px 4px 0; }
+    .pv-bubble-seg:hover { filter: brightness(1.08); }
+    .pv-bubble-seg[data-active="true"] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pv-seg-hex, #000) 48%, #000); }
+    .pv-bubble-preview { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.25)) 75%, transparent); background: color-mix(in srgb, var(--foreground, #ebebeb) 2.5%, transparent); }
+    .pv-bubble-msg { align-self: flex-end; max-width: 88%; padding: 5px 10px; border-radius: 12px; font-size: 11.5px; line-height: 1.4; background: color-mix(in srgb, var(--foreground, #ebebeb) 7%, transparent); border: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.28)) 80%, transparent); transition: background-color .18s ease, border-color .18s ease; }
+    .pv-bubble-preview[data-colored="true"] .pv-bubble-msg { background: color-mix(in srgb, var(--pv-bubble-accent) 14%, transparent); border-color: color-mix(in srgb, var(--pv-bubble-accent) 36%, transparent); }
+    .pv-bubble-reply { font-size: 11.5px; line-height: 1.45; color: var(--muted-foreground, #9a9aa0); padding-left: 2px; border-left: 2px solid transparent; transition: border-color .18s ease, padding-left .18s ease; }
+    .pv-bubble-preview[data-colored="true"] .pv-bubble-reply { padding-left: 8px; border-left-color: color-mix(in srgb, var(--pv-bubble-accent) 58%, transparent); }
     @media(pointer:coarse) { .pv-swatch { min-height: 40px; } }
     ${ide ? 'body{padding:4px 8px;--background:var(--vscode-sideBar-background);--foreground:var(--vscode-foreground);--muted-foreground:var(--vscode-descriptionForeground);--border:var(--vscode-widget-border)} #version-panel .version-controls{display:none} .ide-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0} .ide-tools[hidden],.ide-tools [hidden]{display:none} .ide-tools button{font:inherit;padding:3px 7px;border:1px solid var(--border);border-radius:5px;background:transparent;color:inherit;cursor:pointer} .ide-tools small{flex-basis:100%;color:var(--muted-foreground)} #ide-quota-tools{grid-column:1/-1}' : ''}
   </style>
@@ -1045,8 +1094,55 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       ['zh-CN', '', '简'],
       ['zh-TW', '', '繁'],
     ], { helpId: 'language-scope', tip: 'languageScopeNote' })}
+    ${renderCheckCard({ id: 'setting-notify-cdp-restart', helpId: 'notify-cdp-restart', key: 'notifyCdpRestart', tip: 'cdpRestartPreview', checked: DEFAULT_SETTINGS.notifyCdpRestart })}
 
-    <div class="settings-scope" data-i18n="appearanceSection"></div>
+    <div class="settings-scope" data-settings-scope="appearance" data-i18n="appearanceSection"></div>
+    <div class="setting-card" data-setting-card="themeColor">
+      <div class="setting-head">
+        <span class="setting-label" data-i18n="themeColor"></span>
+        <div class="pv-bubble-strip" role="radiogroup">
+          ${BUBBLE_COLOR_PRESETS.map(p => `<button type="button" class="pv-bubble-seg" data-pick-setting="themeColor" data-pick-value="${p.id}" style="background:${p.hex};--pv-seg-hex:${p.hex}" data-active="${DEFAULT_SETTINGS.themeColor === p.id}" title="${p.label}" aria-label="${p.label}"></button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="setting-card" data-setting-card="fontFamily">
+      <div class="setting-head">
+        <span class="setting-label" data-i18n="fontFamily"></span>
+        <div class="pv-font-ctrl">
+          <button type="button" id="setting-font-family" class="pv-font-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="pv-font-pop">
+            <span id="setting-font-label" class="pv-font-trigger-text" data-i18n="fontSourceHan"></span>
+            <span class="pv-font-chevron" aria-hidden="true">▾</span>
+          </button>
+        </div>
+      </div>
+      <div class="pv-font-pop" id="pv-font-pop" hidden>
+        <div class="pv-font-group">
+          <div class="pv-font-pop-head">
+            <label class="pv-font-sub-label" for="setting-custom-latin-font" data-i18n="customLatinFont"></label>
+            <button type="button" id="setting-custom-font-apply" class="pv-swatch pv-font-apply" aria-label="Apply">${PV_SVG.check}</button>
+          </div>
+          <input id="setting-custom-latin-font" data-input-setting="customLatinFont" class="pv-font-input" type="text" maxlength="120" spellcheck="false" autocomplete="off" />
+          <div class="pv-font-presets">
+            ${['Google Sans', 'Inter', 'Segoe UI', 'Roboto', 'JetBrains Mono'].map(font => `<button type="button" class="pv-swatch pv-font-preset" data-custom-font-role="latin" data-custom-font-preset="${font}" style="font-family:&quot;${font}&quot;, sans-serif">${font}</button>`).join('')}
+          </div>
+        </div>
+        <div class="pv-font-group">
+          <label class="pv-font-sub-label" for="setting-custom-cjk-font" data-i18n="customCjkFont"></label>
+          <input id="setting-custom-cjk-font" data-input-setting="customCjkFont" class="pv-font-input" type="text" maxlength="120" spellcheck="false" autocomplete="off" />
+          <div class="pv-font-presets">
+            ${['Noto Sans SC', 'Source Han Sans CN', 'PingFang SC', 'Microsoft YaHei'].map(font => `<button type="button" class="pv-swatch pv-font-preset" data-custom-font-role="cjk" data-custom-font-preset="${font}" style="font-family:&quot;${font}&quot;, sans-serif">${font}</button>`).join('')}
+          </div>
+        </div>
+        <div class="pv-font-group">
+          <span class="pv-font-sub-label" data-i18n="fontPresets"></span>
+          <div class="pv-font-presets">
+            <button type="button" class="pv-swatch pv-font-preset" data-font-family-preset="sourceHan" data-i18n="fontSourceHan"></button>
+            <button type="button" class="pv-swatch pv-font-preset" data-font-family-preset="googleSans">Google Sans</button>
+            <button type="button" class="pv-swatch pv-font-preset" data-font-family-preset="system" data-i18n="fontSystem"></button>
+          </div>
+        </div>
+      </div>
+    </div>
     ${renderPickCard('panelLayout', [
       ['natural', 'naturalLayout', '<span class="pv-ico-layout"><i class="pv-il-tall"></i><i class="pv-il-short"></i></span>'],
       ['matched', 'matchedLayout', '<span class="pv-ico-layout"><i class="pv-il-tall"></i><i class="pv-il-tall"></i></span>'],
@@ -1060,32 +1156,23 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       ['lowercase', 'lowercase', 'aa'],
       ['titlecase', 'titlecase', 'Aa'],
     ])}
-    ${renderPickCard('quotaIndicator', [
-      ['ring', 'ring', PV_SVG.ring],
-      ['bar', 'bar', '<span class="pv-ico-bar"><i></i></span>'],
-    ])}
+
+    <div class="settings-scope" data-settings-scope="session" data-i18n="sessionCapsuleSection"></div>
     ${renderPickCard('cacheIndicator', [
       ['icon', 'cacheIndicatorIcon', PV_SVG.check],
       ['ring', 'ring', PV_SVG.ring],
       ['bar', 'bar', '<span class="pv-ico-bar"><i></i></span>'],
     ])}
-    ${renderPickCard('resetFormat', [
-      ['compact', 'compactTime', '4h 55m'],
-      ['localized', 'localizedTime', '<span data-stats-i18n="localizedTimeSample"></span>'],
-    ])}
-
-    <div class="settings-scope" data-settings-scope="features" data-i18n="featuresSection"></div>
-    ${renderCheckCard({ id: 'setting-highlight-active-model', key: 'highlightActiveModel', checked: false })}
-    ${renderCheckCard({ id: 'setting-hide-unavailable-quota', key: 'hideUnavailableQuota', checked: DEFAULT_SETTINGS.hideUnavailableQuota })}
     ${renderCheckCard({ id: 'setting-cache-hit-in-footer', key: 'showCacheHitInFooter', checked: DEFAULT_SETTINGS.showCacheHitInFooter })}
-    <div class="setting-card setting-threshold-card" data-setting-card="showCacheWarnings" data-checked="${DEFAULT_SETTINGS.showCacheWarnings}">
-      <div class="setting-head setting-pair-head">
-        <div class="setting-pair-item">
-          <label class="setting-check">
-            <input id="setting-cache-warnings" name="showCacheWarnings" type="checkbox"${DEFAULT_SETTINGS.showCacheWarnings ? ' checked' : ''} />
-            <span data-i18n="showCacheWarnings"></span>
-          </label>
-        </div>
+    <div class="setting-card setting-threshold-card" data-setting-card="showCacheWarnings" data-checked="${DEFAULT_SETTINGS.showCacheWarnings}" data-editing="false">
+      <div class="setting-head">
+        <label class="setting-check">
+          <input id="setting-cache-warnings" name="showCacheWarnings" type="checkbox"${DEFAULT_SETTINGS.showCacheWarnings ? ' checked' : ''} />
+          <span data-i18n="showCacheWarnings"></span>
+        </label>
+      </div>
+      <div class="pv-threshold-row">
+        <div class="setting-preview" aria-hidden="true">${PV_CARD_PREVIEW.showCacheWarnings}</div>
         <div class="setting-thresholds">
           <label class="setting-num" data-input-setting="cacheWarnMin">
             <span class="setting-num-dot setting-num-warn" aria-hidden="true"></span>
@@ -1098,13 +1185,33 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
             <span class="setting-num-unit">m</span>
           </label>
         </div>
+        <button type="button" class="pv-edit-btn" data-threshold-edit aria-label="Edit">${PV_SVG.edit}</button>
       </div>
-      <div class="setting-preview" aria-hidden="true">${PV_CARD_PREVIEW.showCacheWarnings}</div>
     </div>
-    ${renderCheckCard({ id: 'setting-context-warnings', key: 'showContextWarnings', checked: true })}
-    ${renderCheckCard({ id: 'setting-request-errors', key: 'showRequestErrors', checked: true })}
-    ${renderCheckCard({ id: 'setting-notify-cdp-restart', helpId: 'notify-cdp-restart', key: 'notifyCdpRestart', tip: 'cdpRestartPreview', checked: DEFAULT_SETTINGS.notifyCdpRestart })}
-    ${renderCheckCard({ id: 'setting-side-chat-capsules', helpId: 'side-chat-capsules', key: 'showSideChatCapsules', tip: 'sideChatCapsulesTip', checked: DEFAULT_SETTINGS.showSideChatCapsules })}
+    <div class="setting-card setting-threshold-card" data-setting-card="showContextWarnings" data-checked="${DEFAULT_SETTINGS.showContextWarnings}" data-editing="false">
+      <div class="setting-head">
+        <label class="setting-check">
+          <input id="setting-context-warnings" name="showContextWarnings" type="checkbox"${DEFAULT_SETTINGS.showContextWarnings ? ' checked' : ''} />
+          <span data-i18n="showContextWarnings"></span>
+        </label>
+      </div>
+      <div class="pv-threshold-row">
+        <div class="setting-preview" aria-hidden="true">${PV_CARD_PREVIEW.showContextWarnings}</div>
+        <div class="setting-thresholds">
+          <label class="setting-num" data-input-setting="contextWarnPct">
+            <span class="setting-num-dot setting-num-warn" aria-hidden="true"></span>
+            <input id="setting-context-warn-pct" name="contextWarnPct" type="number" min="1" max="98" step="1" value="${DEFAULT_SETTINGS.contextWarnPct}" inputmode="numeric" />
+            <span class="setting-num-unit">%</span>
+          </label>
+          <label class="setting-num" data-input-setting="contextCriticalPct">
+            <span class="setting-num-dot setting-num-cold" aria-hidden="true"></span>
+            <input id="setting-context-critical-pct" name="contextCriticalPct" type="number" min="2" max="99" step="1" value="${DEFAULT_SETTINGS.contextCriticalPct}" inputmode="numeric" />
+            <span class="setting-num-unit">%</span>
+          </label>
+        </div>
+        <button type="button" class="pv-edit-btn" data-threshold-edit aria-label="Edit">${PV_SVG.edit}</button>
+      </div>
+    </div>
     <div class="setting-card setting-speed-pair metric-setting" data-setting-card="showSpeed" data-checked="true" data-speed-fx="false">
       <div class="setting-head setting-pair-head">
         <div class="setting-pair-item">
@@ -1129,41 +1236,61 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       <div class="metric-help" id="help-speed-pair" role="tooltip" data-i18n="speedPairTip"></div>
     </div>
     <div class="setting-card setting-option-card" data-setting-card="showContextBreakdown" data-layout-key="contextLayout" data-checked="true" data-layout="columns">
-      <div class="setting-head setting-pair-head">
-        <div class="setting-pair-item"><label class="setting-check"><input id="setting-show-context-breakdown" name="showContextBreakdown" type="checkbox" checked /><span data-i18n="showContextBreakdown"></span></label></div>
-        <div class="setting-opts">${renderSeg('contextLayout', LAYOUT_OPTIONS)}<span class="setting-opts-extra" data-for-layout="rows">${renderSeg('contextMarker', MARKER_OPTIONS)}</span></div>
+      <div class="setting-head">
+        <label class="setting-check"><input id="setting-show-context-breakdown" name="showContextBreakdown" type="checkbox" checked /><span data-i18n="showContextBreakdown"></span></label>
       </div>
-    </div>
-    <div class="pv-detail-pop" data-preview-group="context" data-open="true" data-layout="columns">
-      <div class="pv-detail-card pv-fields" data-for-layout="columns" data-field-editor data-order-setting="columnOrder">${renderFieldEditor(DEFAULT_SETTINGS, presentation.dictionaries.en)}</div>
-      <div class="pv-detail-card pv-live" data-for-layout="rows" aria-hidden="true"><div class="list">
-        ${PV_CONTEXT_ITEMS.map(([key, color, value, pct]) => `<div class="item-row"><span class="dot" style="background:${color}"></span><div class="item-body"><span class="item-label" data-i18n="${key}"></span><span class="item-k">${value}</span><span class="item-pct">${pct}</span></div></div>`).join('')}
-      </div></div>
+      <div class="pv-detail-pop" data-preview-group="context" data-open="true" data-layout="columns">
+        <div class="pv-detail-rail">
+          ${renderSeg('contextLayout', LAYOUT_OPTIONS)}
+          <span class="setting-opts-extra" data-for-layout="rows">${renderSeg('contextMarker', MARKER_OPTIONS)}</span>
+        </div>
+        <div class="pv-detail-card pv-fields" data-for-layout="columns" data-field-editor data-order-setting="columnOrder">${renderFieldEditor(DEFAULT_SETTINGS, presentation.dictionaries.en)}</div>
+        <div class="pv-detail-card pv-live" data-for-layout="rows" aria-hidden="true"><div class="list">
+          ${PV_CONTEXT_ITEMS.map(([key, color, value, pct]) => `<div class="item-row"><span class="dot" style="background:${color}"></span><div class="item-body"><span class="item-label" data-i18n="${key}"></span><span class="item-k">${value}</span><span class="item-pct">${pct}</span></div></div>`).join('')}
+        </div></div>
+      </div>
     </div>
     ${renderCheckCard({ id: 'setting-show-request-metrics', helpId: 'request-metrics', key: 'showRequestMetrics', tip: 'requestSectionTip', checked: true })}
     <div class="setting-card setting-option-card metric-setting" data-setting-card="showTurnMetrics" data-layout-key="turnLayout" data-checked="${DEFAULT_SETTINGS.showTurnMetrics}" data-layout="columns">
-      <div class="setting-head setting-pair-head">
-        <div class="setting-pair-item"><label class="setting-check"><input id="setting-show-turn-metrics" name="showTurnMetrics" type="checkbox"${DEFAULT_SETTINGS.showTurnMetrics ? ' checked' : ''} aria-describedby="help-turn-metrics" /><span data-i18n="showTurnMetrics"></span></label></div>
-        <div class="setting-opts-with-help">
-          <div class="setting-opts">${renderSeg('turnLayout', LAYOUT_OPTIONS)}<span class="setting-opts-extra" data-for-layout="rows">${renderSeg('turnMarker', MARKER_OPTIONS)}</span></div>
-          <span class="setting-help-dot" aria-hidden="true">?</span>
-        </div>
+      <div class="setting-head">
+        <label class="setting-check"><input id="setting-show-turn-metrics" name="showTurnMetrics" type="checkbox"${DEFAULT_SETTINGS.showTurnMetrics ? ' checked' : ''} aria-describedby="help-turn-metrics" /><span data-i18n="showTurnMetrics"></span></label>
+        <span class="setting-help-dot" aria-hidden="true">?</span>
       </div>
       <div class="metric-help" id="help-turn-metrics" role="tooltip" data-i18n="turnSectionTip"></div>
-    </div>
-    <div class="pv-detail-pop" data-preview-group="turn" data-open="${DEFAULT_SETTINGS.showTurnMetrics}" aria-hidden="true">
-      <div class="pv-detail-card pv-live"><div class="turn-bar-list">
-        ${PV_TURN_ITEMS.map(([key, labelKey, value]) => `<div class="turn-bar-item" data-turn-row="${key}"><span class="turn-bar-line"></span><span class="turn-bar-label" data-i18n="${labelKey}"></span>${key === 'requests' ? '<span class="turn-bar-short" data-i18n="turnReqsShort" aria-hidden="true">Re</span>' : ''}<span class="turn-bar-val">${value}</span></div>`).join('')}
-      </div></div>
-    </div>
-    <div class="setting-card setting-threshold-card" data-setting-card="showQueueWarnings" data-checked="${DEFAULT_SETTINGS.showQueueWarnings}">
-      <div class="setting-head setting-pair-head">
-        <div class="setting-pair-item">
-          <label class="setting-check">
-            <input id="setting-queue-warnings" name="showQueueWarnings" type="checkbox"${DEFAULT_SETTINGS.showQueueWarnings ? ' checked' : ''} />
-            <span data-i18n="showQueueWarnings"></span>
-          </label>
+      <div class="pv-detail-pop" data-preview-group="turn" data-open="${DEFAULT_SETTINGS.showTurnMetrics}">
+        <div class="pv-detail-rail">
+          ${renderSeg('turnLayout', LAYOUT_OPTIONS)}
+          <span class="setting-opts-extra" data-for-layout="rows">${renderSeg('turnMarker', MARKER_OPTIONS)}</span>
         </div>
+        <div class="pv-detail-card pv-live" aria-hidden="true"><div class="turn-bar-list">
+          ${PV_TURN_ITEMS.map(([key, labelKey, value]) => `<div class="turn-bar-item" data-turn-row="${key}"><span class="turn-bar-line"></span><span class="turn-bar-label" data-i18n="${labelKey}"></span>${key === 'requests' ? '<span class="turn-bar-short" data-i18n="turnReqsShort" aria-hidden="true">Re</span>' : ''}<span class="turn-bar-val">${value}</span></div>`).join('')}
+        </div></div>
+      </div>
+    </div>
+
+    <div class="settings-scope" data-settings-scope="quota" data-i18n="quotaCapsuleSection"></div>
+    ${renderPickCard('quotaIndicator', [
+      ['ring', 'ring', PV_SVG.ring],
+      ['bar', 'bar', '<span class="pv-ico-bar"><i></i></span>'],
+    ])}
+    ${renderPickCard('resetFormat', [
+      ['compact', 'compactTime', '4h 55m'],
+      ['localized', 'localizedTime', '<span data-stats-i18n="localizedTimeSample"></span>'],
+    ])}
+    ${renderCheckCard({ id: 'setting-hide-unavailable-quota', key: 'hideUnavailableQuota', checked: DEFAULT_SETTINGS.hideUnavailableQuota })}
+    ${renderCheckCard({ id: 'setting-highlight-active-model', key: 'highlightActiveModel', checked: false })}
+
+    <div class="settings-scope" data-settings-scope="alert" data-i18n="alertCapsuleSection"></div>
+    ${renderCheckCard({ id: 'setting-request-errors', key: 'showRequestErrors', checked: true })}
+    <div class="setting-card setting-threshold-card" data-setting-card="showQueueWarnings" data-checked="${DEFAULT_SETTINGS.showQueueWarnings}" data-editing="false">
+      <div class="setting-head">
+        <label class="setting-check">
+          <input id="setting-queue-warnings" name="showQueueWarnings" type="checkbox"${DEFAULT_SETTINGS.showQueueWarnings ? ' checked' : ''} />
+          <span data-i18n="showQueueWarnings"></span>
+        </label>
+      </div>
+      <div class="pv-threshold-row">
+        <div class="setting-preview" aria-hidden="true">${PV_CARD_PREVIEW.showQueueWarnings}</div>
         <div class="setting-thresholds">
           <label class="setting-num" data-input-setting="queueWarnSec">
             <span class="setting-num-dot setting-num-warn" aria-hidden="true"></span>
@@ -1171,19 +1298,32 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
             <span class="setting-num-unit">s</span>
           </label>
         </div>
+        <button type="button" class="pv-edit-btn" data-threshold-edit aria-label="Edit">${PV_SVG.edit}</button>
       </div>
-      <div class="setting-preview" aria-hidden="true">${PV_CARD_PREVIEW.showQueueWarnings}</div>
     </div>
 
-    <div class="settings-scope metric-setting" data-settings-scope="usage">
-      <div class="setting-head" tabindex="0" aria-describedby="help-usage-scope">
-        <span class="settings-scope-title" data-i18n="usageSection"></span>
-        <span class="setting-help-dot" aria-hidden="true">?</span>
-      </div>
-      <div class="metric-help" id="help-usage-scope" role="tooltip" data-i18n="usageSectionTip"></div>
-    </div>
-    ${renderCheckCard({ id: 'setting-usage-activity', key: 'showUsageActivity', checked: DEFAULT_SETTINGS.showUsageActivity })}
+    <div class="settings-scope" data-settings-scope="usage" data-i18n="usageSection"></div>
+    ${renderCheckCard({ id: 'setting-usage-activity', helpId: 'usage-scope', key: 'showUsageActivity', tip: 'usageSectionTip', checked: DEFAULT_SETTINGS.showUsageActivity })}
     ${renderCheckCard({ id: 'setting-model-usage', key: 'showModelUsage', checked: DEFAULT_SETTINGS.showModelUsage })}
+
+    <div class="settings-scope" data-settings-scope="chat" data-i18n="chatWindowSection"></div>
+    <div class="setting-card pv-bubble-card metric-setting" data-setting-card="customBubbleColorEnabled" data-checked="${DEFAULT_SETTINGS.customBubbleColorEnabled}">
+      <div class="setting-head">
+        <div class="pv-bubble-left">
+          <label class="setting-check">
+            <input id="setting-custom-bubble-color" name="customBubbleColorEnabled" type="checkbox"${DEFAULT_SETTINGS.customBubbleColorEnabled ? ' checked' : ''} aria-describedby="help-bubble-color" />
+            <span data-i18n="customBubbleColor"></span>
+          </label>
+          <span class="setting-help-dot" aria-hidden="true">?</span>
+        </div>
+      </div>
+      <div class="metric-help" id="help-bubble-color" role="tooltip" data-i18n="customBubbleColorHint"></div>
+      <div class="pv-bubble-preview" id="pv-bubble-preview" data-colored="false" aria-hidden="true">
+        <div class="pv-bubble-msg" data-i18n="bubblePreviewUser"></div>
+        <div class="pv-bubble-reply" data-i18n="bubblePreviewAgent"></div>
+      </div>
+    </div>
+    ${renderCheckCard({ id: 'setting-side-chat-capsules', helpId: 'side-chat-capsules', key: 'showSideChatCapsules', tip: 'sideChatCapsulesTip', checked: DEFAULT_SETTINGS.showSideChatCapsules })}
   </section>
 
   <section class="settings settings-fx sidebar-view" id="sidebar-fx" role="tabpanel" aria-labelledby="sidebar-tab-fx" tabindex="0" hidden>
@@ -1995,10 +2135,46 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       }
       for (const numInput of document.querySelectorAll('.settings input[type="number"][name]')) {
         if (forceInputs || document.activeElement !== numInput) numInput.value = String(prefs[numInput.name] ?? '');
+        numInput.style.setProperty('--digits', String(Math.max(1, Math.min(4, String(numInput.value || '').length))));
         const tip = settingsLabels[numInput.name] || numInput.name;
         numInput.setAttribute('aria-label', tip);
         const wrap = numInput.closest('.setting-num');
         if (wrap) wrap.title = tip;
+      }
+      const customLatinVal = String(prefs.customLatinFont || '').trim();
+      const customCjkVal = String(prefs.customCjkFont || '').trim();
+      const customSummary = [customLatinVal, customCjkVal].filter(Boolean).join(' + ');
+      const fontLabel = document.getElementById('setting-font-label');
+      if (fontLabel) {
+        const presetLabelMap = {
+          sourceHan: settingsLabels.fontSourceHan || 'Noto Sans SC / Source Han',
+          googleSans: settingsLabels.fontGoogleSans || 'Google Sans',
+          system: settingsLabels.fontSystem || 'System',
+        };
+        fontLabel.textContent = prefs.fontFamily === 'custom'
+          ? (customSummary || settingsLabels.fontCustom || 'Custom')
+          : (presetLabelMap[prefs.fontFamily] || presetLabelMap.sourceHan);
+      }
+      for (const chip of document.querySelectorAll('[data-font-family-preset]')) {
+        const active = String(prefs.fontFamily === chip.dataset.fontFamilyPreset);
+        chip.dataset.active = active;
+        chip.setAttribute('aria-pressed', active);
+      }
+      const customLatinInput = document.getElementById('setting-custom-latin-font');
+      if (customLatinInput) {
+        if (forceInputs || document.activeElement !== customLatinInput) customLatinInput.value = customLatinVal;
+        customLatinInput.placeholder = settingsLabels.customLatinFontPlaceholder || '';
+      }
+      const customCjkInput = document.getElementById('setting-custom-cjk-font');
+      if (customCjkInput) {
+        if (forceInputs || document.activeElement !== customCjkInput) customCjkInput.value = customCjkVal;
+        customCjkInput.placeholder = settingsLabels.customCjkFontPlaceholder || '';
+      }
+      for (const chip of document.querySelectorAll('[data-custom-font-preset]')) {
+        const roleVal = chip.dataset.customFontRole === 'cjk' ? customCjkVal : customLatinVal;
+        const active = String(prefs.fontFamily === 'custom' && roleVal.toLowerCase() === chip.dataset.customFontPreset.toLowerCase());
+        chip.dataset.active = active;
+        chip.setAttribute('aria-pressed', active);
       }
       const { warnMin, coldMin } = presentation.cacheThresholds(prefs);
       const pvFresh = document.querySelector('[data-cache-pv="fresh"]');
@@ -2007,8 +2183,29 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       if (pvFresh) pvFresh.textContent = '<' + warnMin + 'm';
       if (pvWarn) pvWarn.textContent = warnMin + 'm+';
       if (pvCold) pvCold.textContent = coldMin + 'm+';
+      const { warnPct, criticalPct } = presentation.contextThresholds(prefs);
+      const pvCtxWarn = document.querySelector('[data-ctx-pv="warn"]');
+      const pvCtxCrit = document.querySelector('[data-ctx-pv="critical"]');
+      if (pvCtxWarn) pvCtxWarn.textContent = warnPct + '%';
+      if (pvCtxCrit) pvCtxCrit.textContent = criticalPct + '%';
       const pvQueue = document.querySelector('[data-queue-pv]');
       if (pvQueue) pvQueue.textContent = '×2 ' + (prefs.queueWarnSec ?? 30) + 's';
+      const bubbleColorOn = prefs.customBubbleColorEnabled === true;
+      const themeColorVal = prefs.themeColor || 'blue';
+      const bubbleHexMap = ${JSON.stringify(Object.fromEntries(BUBBLE_COLOR_PRESETS.map(p => [p.id, p.hex])))};
+      const themeHex = bubbleHexMap[themeColorVal] || '#3b82f6';
+      document.documentElement.style.setProperty('--agy-theme-accent', themeHex);
+      for (const btn of document.querySelectorAll('[data-pick-setting="themeColor"]')) {
+        const active = String(btn.dataset.pickValue === themeColorVal);
+        btn.dataset.active = active;
+        btn.setAttribute('aria-checked', active);
+      }
+      const bubblePreview = document.getElementById('pv-bubble-preview');
+      if (bubblePreview) {
+        bubblePreview.dataset.colored = String(bubbleColorOn);
+        if (bubbleColorOn) bubblePreview.style.setProperty('--pv-bubble-accent', themeHex);
+        else bubblePreview.style.removeProperty('--pv-bubble-accent');
+      }
       const speedCard = document.querySelector('[data-setting-card="showSpeed"]');
       if (speedCard) speedCard.dataset.speedFx = String(prefs.showSpeed !== false && prefs.speedAnimation === true);
       const speedAnimCard = document.querySelector('[data-setting-card="speedAnimation"]');
@@ -2288,6 +2485,118 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         if (prefs[key] !== value) void saveSettings({ [key]: value });
       });
     }
+    const editIconSvg = ${JSON.stringify(PV_SVG.edit)};
+    const checkIconSvg = ${JSON.stringify(PV_SVG.check)};
+    const setCardEditing = (card, editing) => {
+      if (!card) return;
+      card.dataset.editing = String(editing);
+      const btn = card.querySelector('[data-threshold-edit]');
+      if (btn) btn.innerHTML = editing ? checkIconSvg : editIconSvg;
+    };
+    const commitThresholdCard = (card) => {
+      const patch = {};
+      for (const inp of card.querySelectorAll('input[type="number"][name]')) {
+        const min = Number(inp.min || 1), max = Number(inp.max || 999);
+        const raw = Number.parseInt(inp.value, 10);
+        const val = Number.isFinite(raw) ? Math.min(max, Math.max(min, raw)) : (prefs[inp.name] ?? min);
+        inp.value = String(val);
+        inp.style.setProperty('--digits', String(Math.max(1, Math.min(4, inp.value.length))));
+        if (prefs[inp.name] !== val) patch[inp.name] = val;
+      }
+      setCardEditing(card, false);
+      if (Object.keys(patch).length > 0) void saveSettings(patch);
+    };
+    for (const btn of document.querySelectorAll('[data-threshold-edit]')) {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.setting-threshold-card');
+        if (!card) return;
+        if (card.dataset.editing === 'true') {
+          commitThresholdCard(card);
+        } else {
+          setCardEditing(card, true);
+          const first = card.querySelector('input[type="number"]');
+          if (first) { first.focus(); first.select(); }
+        }
+      });
+    }
+    for (const numInput of document.querySelectorAll('.setting-threshold-card input[type="number"][name]')) {
+      numInput.addEventListener('input', () => {
+        numInput.style.setProperty('--digits', String(Math.max(1, Math.min(4, String(numInput.value || '').length))));
+      });
+      numInput.addEventListener('keydown', event => {
+        const card = numInput.closest('.setting-threshold-card');
+        if (!card) return;
+        if (event.key === 'Enter') { event.preventDefault(); commitThresholdCard(card); }
+        else if (event.key === 'Escape') {
+          event.preventDefault();
+          for (const inp of card.querySelectorAll('input[type="number"][name]')) {
+            inp.value = String(prefs[inp.name] ?? inp.min ?? '');
+            inp.style.setProperty('--digits', String(Math.max(1, Math.min(4, inp.value.length))));
+          }
+          setCardEditing(card, false);
+        }
+      });
+    }
+    const fontPop = document.getElementById('pv-font-pop');
+    const fontTriggerBtn = document.getElementById('setting-font-family');
+    const fontApplyBtn = document.getElementById('setting-custom-font-apply');
+    const fontLatinInput = document.getElementById('setting-custom-latin-font');
+    const fontCjkInput = document.getElementById('setting-custom-cjk-font');
+    const cleanFont = value => String(value || '').replace(/[;{}\\r\\n]/g, '').trim().slice(0, 120);
+    function setFontPopOpen(open) {
+      if (!fontPop || !fontTriggerBtn) return;
+      fontPop.hidden = !open;
+      fontTriggerBtn.setAttribute('aria-expanded', String(open));
+    }
+    function commitCustomFonts() {
+      const latin = cleanFont(fontLatinInput?.value);
+      const cjk = cleanFont(fontCjkInput?.value);
+      if (fontLatinInput) fontLatinInput.value = latin;
+      if (fontCjkInput) fontCjkInput.value = cjk;
+      setFontPopOpen(false);
+      if (!latin && !cjk) {
+        if (prefs.fontFamily === 'custom' || prefs.customLatinFont || prefs.customCjkFont) {
+          void saveSettings({ fontFamily: 'sourceHan', customLatinFont: '', customCjkFont: '' });
+        }
+        return;
+      }
+      if (prefs.fontFamily !== 'custom' || prefs.customLatinFont !== latin || prefs.customCjkFont !== cjk) {
+        void saveSettings({ fontFamily: 'custom', customLatinFont: latin, customCjkFont: cjk });
+      }
+    }
+    if (fontTriggerBtn) fontTriggerBtn.addEventListener('click', () => setFontPopOpen(fontPop?.hidden));
+    if (fontApplyBtn) fontApplyBtn.addEventListener('click', commitCustomFonts);
+    for (const chip of document.querySelectorAll('[data-font-family-preset]')) {
+      chip.addEventListener('click', () => {
+        const preset = chip.dataset.fontFamilyPreset;
+        setFontPopOpen(false);
+        if (prefs.fontFamily !== preset) void saveSettings({ fontFamily: preset });
+      });
+    }
+    for (const input of [fontLatinInput, fontCjkInput]) {
+      if (!input) continue;
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); commitCustomFonts(); }
+        else if (event.key === 'Escape') { event.preventDefault(); setFontPopOpen(false); }
+      });
+    }
+    document.addEventListener('pointerdown', event => {
+      if (!fontPop || fontPop.hidden) return;
+      if (!event.target.closest('[data-setting-card="fontFamily"]')) setFontPopOpen(false);
+    });
+    for (const chip of document.querySelectorAll('[data-custom-font-preset]')) {
+      chip.addEventListener('click', () => {
+        const preset = chip.dataset.customFontPreset;
+        const isCjk = chip.dataset.customFontRole === 'cjk';
+        if (isCjk && fontCjkInput) fontCjkInput.value = preset;
+        if (!isCjk && fontLatinInput) fontLatinInput.value = preset;
+        const latin = cleanFont(fontLatinInput?.value ?? prefs.customLatinFont);
+        const cjk = cleanFont(fontCjkInput?.value ?? prefs.customCjkFont);
+        if (prefs.fontFamily !== 'custom' || prefs.customLatinFont !== latin || prefs.customCjkFont !== cjk) {
+          void saveSettings({ fontFamily: 'custom', customLatinFont: latin, customCjkFont: cjk });
+        }
+      });
+    }
     function renderQuota(groups, now, staleAt) {
       const root = document.getElementById('quota-root');
       const quotaGroups = presentation.quotaView(groups, prefs, labels, now);
@@ -2563,8 +2872,8 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         const detailPop = control.closest('.pv-detail-pop');
         const parentDisabled = (control.name === 'speedAnimation' && prefs.showSpeed === false)
           || (prefs.modelEffortPicker !== true && control.name !== 'modelEffortPicker' && fxSection.contains(control))
-          || (!!optionCard && !control.closest('.setting-pair-item') && optionCard.dataset.checked === 'false')
-          || (!!thresholdCard && !control.closest('.setting-pair-item') && thresholdCard.dataset.checked === 'false')
+          || (!!optionCard && !control.closest('.setting-head > .setting-check, .setting-pair-item') && optionCard.dataset.checked === 'false')
+          || (!!thresholdCard && !control.closest('.setting-head > .setting-check, .setting-pair-item') && thresholdCard.dataset.checked === 'false')
           || (!!detailPop && detailPop.dataset.open === 'false');
         control.disabled = busy || parentDisabled;
       }

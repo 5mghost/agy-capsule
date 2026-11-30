@@ -9,6 +9,7 @@ import { readPickerState, resolveInheritedLabel, syncModelPicker } from './model
 import { AGENT_ENTRY_CSS, readAgentState, renderAgentEntry } from './agent_entry.mjs';
 import { createMotionThemes, motionThemes } from './motion_themes.mjs';
 import { EFFORT_BAR_CSS, effortEffects, mountEffortBar, mountOrchestratorSwitch } from './effort_bar.mjs';
+import { BUBBLE_COLOR_CSS, BUBBLE_COLOR_PRESETS, createBubbleColorRuntime } from './bubble_colors.mjs';
 import { createUpstreamEffort } from './effort_upstream.mjs';
 import { readCloudTrajectory } from './cloud_telemetry.mjs';
 import { createPresentation, getPresentationScript } from './ui.mjs';
@@ -213,8 +214,8 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
       'margin-left: 6px',
       'margin-right: 6px',
       'font-size: 12.5px',
-      // Match the promo's Source Han faces, with local-only cross-platform fallbacks.
-      'font-family: "Source Han Sans CN", "思源黑体 CN", "Source Han Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif',
+      // Match Noto Sans SC / Source Han Sans by default, with local-only cross-platform fallbacks.
+      'font-family: var(--agy-font-family, "Noto Sans SC", "Source Han Sans CN", "思源黑体 CN", "Source Han Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif)',
       'font-weight: 400',
       'font-variation-settings: normal',
       'font-variant-ligatures: normal',
@@ -232,7 +233,7 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
         .dk-model-sub,
         .dk-model-tiers,
         .dk-model-tip {
-          font-family: "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+          font-family: "Google Sans Flex", "Google Sans", "Noto Sans SC", "Source Han Sans CN", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
           font-size: 12px; font-weight: 350; line-height: 16px;
           font-variation-settings: "ROND" 0, "slnt" 0, "wdth" 92;
           -webkit-font-smoothing: auto;
@@ -1780,6 +1781,7 @@ function installRuntime(owner, hash) {
   const quotas = createQuotaSnapshot();
   let nextQuotaRead = 0, readingQuota = false;
   let disposed = false;
+  const bubbleColors = createBubbleColorRuntime(BUBBLE_COLOR_PRESETS, BUBBLE_COLOR_CSS);
   const children = new Map();
   const childHosts = new Map();
   const removeMain = (footer, entry) => {
@@ -1905,6 +1907,7 @@ function installRuntime(owner, hash) {
       }
     }
     const sideIds = [...anchors].filter(([el]) => el.matches('[data-testid="side-question-tab-composer"]')).map(([, id]) => id);
+    if (render) bubbleColors.sync();
     return { primaryEntry, panes: [...mainHosts.values()], ids, sideIds, hasKnownChildAnchor: [...anchors.keys()].some(el => el.matches('[data-testid="subagent-tab-composer"], [data-testid="side-question-tab-composer"]')) };
   };
   const readPaneMeta = entry => {
@@ -1944,10 +1947,13 @@ function installRuntime(owner, hash) {
         : { modelConversationId: null, modelFamilies: null, contextEstimate: null };
       let effortSync = null;
       try { effortSync = effortEffects().readPendingPatch(); } catch {}
+      let bubbleColorSync = null;
+      try { bubbleColorSync = bubbleColors.readPendingPatches(); } catch {}
       return { owner, hash, path: location.pathname, hasFooter: !!primaryEntry,
         modelConversationId: primaryMeta.modelConversationId,
         modelFamilies: primaryMeta.modelFamilies,
         effortSync,
+        bubbleColorSync,
         contextEstimate: primaryMeta.contextEstimate,
         ...(opts?.includeQuota && { quotaSnapshot: quotas.read() }),
         conversationId: primaryEntry?.conversationId || '',
@@ -1959,6 +1965,18 @@ function installRuntime(owner, hash) {
       if (caller < owner) return 'superseded';
       if (caller !== owner || disposed) return false;
       try { effortEffects().ackPendingPatch(rev); } catch {}
+      return true;
+    },
+    ackBubbleColorSync(caller, rev) {
+      if (caller < owner) return 'superseded';
+      if (caller !== owner || disposed) return false;
+      try { bubbleColors.ackPendingPatches(rev); } catch {}
+      return true;
+    },
+    applyBubbleColors(convId, colorObj, caller, defaultColor) {
+      if (caller < owner) return 'superseded';
+      if (caller !== owner || disposed) return false;
+      try { bubbleColors.applyServerColors(convId, colorObj, defaultColor); } catch {}
       return true;
     },
     readCloudTelemetry(caller, path, convId) {
@@ -1997,6 +2015,7 @@ function installRuntime(owner, hash) {
       if (disposed) return;
       disposed = true;
       clearInterval(timer);
+      bubbleColors.dispose();
       for (const [footer, entry] of [...mainHosts]) removeMain(footer, entry);
       for (const [anchor, entry] of [...childHosts]) removeChild(anchor, entry);
       if (globalThis.__agyCapsuleDeck === api) {
@@ -2011,8 +2030,8 @@ function installRuntime(owner, hash) {
 }
 
 export function buildRuntimeBundle(owner = INSTANCE_TS, readBilling) {
-  const functions = [toView, findMainFooters, findFooterLeft, conversationIdOf, readCompactionEstimate, findSubagentAnchors, resolveInheritedLabel, readPickerState, readAgentState, renderAgentEntry, createMotionThemes, motionThemes, createUpstreamEffort, effortEffects, mountEffortBar, mountOrchestratorSwitch, syncModelPicker, readCloudTrajectory, createQuotaSnapshot, readComposerQuota, pageMount, installRuntime].map(fn => fn.toString()).join('\n');
-  const effortBar = `const EFFORT_BAR_CSS=${JSON.stringify(EFFORT_BAR_CSS)};const AGENT_ENTRY_CSS=${JSON.stringify(AGENT_ENTRY_CSS)};`;
+  const functions = [toView, findMainFooters, findFooterLeft, conversationIdOf, readCompactionEstimate, findSubagentAnchors, resolveInheritedLabel, readPickerState, readAgentState, renderAgentEntry, createMotionThemes, motionThemes, createUpstreamEffort, effortEffects, mountEffortBar, mountOrchestratorSwitch, createBubbleColorRuntime, syncModelPicker, readCloudTrajectory, createQuotaSnapshot, readComposerQuota, pageMount, installRuntime].map(fn => fn.toString()).join('\n');
+  const effortBar = `const EFFORT_BAR_CSS=${JSON.stringify(EFFORT_BAR_CSS)};const AGENT_ENTRY_CSS=${JSON.stringify(AGENT_ENTRY_CSS)};const BUBBLE_COLOR_CSS=${JSON.stringify(BUBBLE_COLOR_CSS)};const BUBBLE_COLOR_PRESETS=${JSON.stringify(BUBBLE_COLOR_PRESETS)};`;
   const source = getPresentationScript() + '\n' + effortBar + '\nconst readBillingMode=' + (readBilling?.toString() || 'null') + ';\n' + functions;
   const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
   const code = `(()=>{const INSTANCE_TS=${Number(owner)};if(globalThis.__agyCapsuleDeck?.owner>INSTANCE_TS)return 'superseded';${source}\nconst {escapeHtml,appearance,cacheView,contextBreakdown,quotaView,quotaStaleNote,makeRingSvg}=globalThis.__agyCapsulePresentation;\nreturn installRuntime(INSTANCE_TS,${JSON.stringify(hash)});})()`;
@@ -2218,6 +2237,12 @@ export function startDeckInjector(inspect, options = {}) {
             if (acked === 'superseded') return await supersede();
             if (stopped) break;
           }
+          if (state.bubbleColorSync?.patches?.length) {
+            try { options.onBubbleColorPatch?.(state.bubbleColorSync.patches); } catch {}
+            const acked = await run(`globalThis.__agyCapsuleDeck?.ackBubbleColorSync(${owner},${Number(state.bubbleColorSync.rev) || 0})??false`);
+            if (acked === 'superseded') return await supersede();
+            if (stopped) break;
+          }
           const childIds = Array.isArray(state.subagentIds) ? state.subagentIds.filter(id => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)) : [];
           const panes = Array.isArray(state.panes)
             ? state.panes
@@ -2236,6 +2261,17 @@ export function startDeckInjector(inspect, options = {}) {
           const cloudRead = new Set();
           for (const pane of panes) {
             const mainId = pane.conversationId || '';
+            if (mainId && options.readBubbleColors) {
+              const colorMap = options.readBubbleColors(mainId) || {};
+              const defaultColor = options.readDefaultBubbleColor?.() || 'none';
+              const colorJson = JSON.stringify({ colorMap, defaultColor });
+              const colorCache = entry.lastBubbleColors ??= new Map();
+              if (colorCache.get(mainId) !== colorJson) {
+                const pushed = await run(`globalThis.__agyCapsuleDeck?.applyBubbleColors(${JSON.stringify(mainId)},${JSON.stringify(colorMap)},${owner},${JSON.stringify(defaultColor)})??false`);
+                if (pushed === 'superseded') return await supersede();
+                if (pushed) colorCache.set(mainId, colorJson);
+              }
+            }
             if (mainId && pane.modelConversationId === mainId && Array.isArray(pane.modelFamilies) && pane.modelFamilies.length > 0) {
               nextModels.set(mainId, pane.modelFamilies);
             }

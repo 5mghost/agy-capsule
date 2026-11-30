@@ -56,11 +56,11 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: 'Statistics', sidebarSettings: 'Settings', sidebarFx: 'Models', sidebarNavigation: 'Sidebar view',
       settingsLanguage: 'Settings language', modelEffortPicker: 'Enhanced model capsule', nativeModelCapsule: 'Revert to native model capsule', nativeModelCapsuleTip: 'Reverting temporarily disables all features on this page.', hideModelTags: 'Hide model tags', hideDefaultEffort: 'Hide default effort', customizeModelList: 'Customize models', modelPickerEmpty: 'Enable the footer capsule and open an existing conversation to list its models.', modelPickerUnconfirmed: 'Selection unconfirmed. Check the native menu.', highlightActiveModel: 'Highlight active model', childRequestModel: 'Model used in the last request',
       hideUnavailableQuota: 'Hide absent quota windows',
-      showCacheHitInFooter: 'Show cache hit rate',
+      showCacheHitInFooter: 'Cache hit rate',
       cacheHitRate: 'Cache hit rate',
       showCacheWarnings: 'Cache expiry alert',
       cacheWarnMin: 'Yellow alert (min)', cacheColdMin: 'Red alert (min)',
-      showContextWarnings: 'Context overload alert', showRequestErrors: 'Request failure alert',
+      showContextWarnings: 'Context overload alert', contextWarnPct: 'Warning threshold (%)', contextCriticalPct: 'Overload threshold (%)', showRequestErrors: 'Request failure alert',
       showQueueWarnings: 'First-token wait alert', queueWarnSec: 'Wait alert threshold (s)',
       queueShort: 'Wait', queueHeading: 'First-token wait',
       queueDetail: '{count} wait interval(s) reached {sec}s this turn. Times come from reported TTFT or local step timing. The cause is unknown.',
@@ -77,7 +77,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       detail_auth_error: 'The request failed authentication or permission checks. Check sign-in and account access.',
       detail_service_unavailable: 'The model service is temporarily unavailable. Retry later or switch models.',
       detail_unknown: 'The model request failed, but the reported information does not identify a known cause.',
-      showSpeed: 'Generation speed', showRequestMetrics: 'Last request', showUsageActivity: 'Token activity', showModelUsage: 'Usage by model',
+      showSpeed: 'Generation speed', showRequestMetrics: 'Last request', showUsageActivity: 'By date', showModelUsage: 'By model',
       speedAnimation: 'Effects',
       saveFailed: 'Could not save. Please try again.',
       panelAuthFailed: 'This panel is not authorized and cannot display statistics. Close it and reopen agy-capsule from Antigravity. (S1)',
@@ -105,7 +105,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       outputTip: "Output of latest request",
       ttftTip: "First-token wait to total duration of the latest request.",
       totalTimeTip: "Request duration (TTFT + stream); excludes tool execution.",
-      appearanceSection: 'Appearance', featuresSection: 'Features', usageSection: 'Usage history',
+      appearanceSection: 'Global appearance', featuresSection: 'Features', sessionCapsuleSection: 'Session capsule', quotaCapsuleSection: 'Quota capsule', alertCapsuleSection: 'Alert capsule', chatWindowSection: 'Chat window', usageSection: 'Usage history',
       fxSliderSection: 'Effort slider', fxOrchestratorSection: 'Orchestrator capsule', fxPreviewSection: 'Live preview',
       effortMotion: 'Animation speed', motionFast: 'Fast', motionFull: 'Slow',
       effortTicks: 'Tier marks', ticksHighlight: 'Bright', ticksDim: 'Dim', ticksHidden: 'Hidden',
@@ -136,6 +136,8 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       requestSectionTip: 'Shows Last request (TTFT–total duration and generation speed of the latest recorded call) in panels. Independent of capsule speed.',
       turnSectionTip: 'Aggregates requests, elapsed wall time, write, and thinking tokens from your latest user message to completion.',
       usageSectionTip: 'Reads local conversation databases in the current product folder only when enabled and Statistics is open. Totals include cache reads (no direct conversion to quota), exclude deleted chats, stay in memory only, and are not a bill.',
+      fontFamily: 'Font', themeColor: 'Theme color', fontSourceHan: 'Noto Sans SC / Source Han', fontGoogleSans: 'Google Sans', fontSystem: 'System', fontCustom: 'Custom', fontPresets: 'Presets', customFont: 'Custom font', customLatinFont: 'Latin / Numbers', customCjkFont: 'Chinese (CJK)', customLatinFontPlaceholder: 'Optional, e.g. Inter, Google Sans', customCjkFontPlaceholder: 'Default: Noto Sans SC / Source Han',
+      otherFeaturesSection: 'Other features', customBubbleColor: 'Bubble color follows theme', customBubbleColorHint: 'Applies the global theme color to user bubbles and reply accents; hover a message dot to override individually.', bubbleColorNone: 'Theme', bubblePreviewUser: 'How do I fix this build error?', bubblePreviewAgent: 'Checking the stack trace and related files…',
       panelLayout: 'Panel height', naturalLayout: 'Natural', matchedLayout: 'Matched',
       density: 'Panel spacing', compact: 'Compact', standard: 'Standard', spacious: 'Spacious',
       quotaIndicator: 'Quota indicator', cacheIndicator: 'Cache indicator', cacheIndicatorIcon: 'Icon', ring: 'Ring', bar: 'Bar',
@@ -197,12 +199,12 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sideChatCapsulesTip: '在侧边聊天输入框的模型按钮旁也显示胶囊',
       sidebarStats: '统计', sidebarSettings: '设置', sidebarFx: '模型', sidebarNavigation: 'Sidebar 页面',
       settingsLanguage: '设置语言', modelEffortPicker: '优化模型胶囊', nativeModelCapsule: '退回原生模型胶囊', nativeModelCapsuleTip: '退回后本页所有功能均暂时失效', hideModelTags: '隐藏模型标签', hideDefaultEffort: '隐藏默认强度', customizeModelList: '定制模型列表', modelPickerEmpty: '请启用底栏胶囊并打开已有对话，以列出该对话可用的模型。', modelPickerUnconfirmed: '尚未确认切换，请查看原生菜单。', highlightActiveModel: '突出当前模型', childRequestModel: '最近一次请求使用的模型',
-      hideUnavailableQuota: '隐藏不存在的配额窗口',
-      showCacheHitInFooter: '显示缓存命中率',
+      hideUnavailableQuota: '隐藏不存在的配额',
+      showCacheHitInFooter: '缓存命中率',
       cacheHitRate: '缓存命中率',
       showCacheWarnings: '缓存过期提醒',
       cacheWarnMin: '变黄时间（分钟）', cacheColdMin: '变红时间（分钟）',
-      showContextWarnings: '上下文过载提醒', showRequestErrors: '请求失败提醒',
+      showContextWarnings: '上下文过载提醒', contextWarnPct: '提醒阈值（%）', contextCriticalPct: '过载阈值（%）', showRequestErrors: '请求失败提醒',
       showQueueWarnings: '首字等待提醒', queueWarnSec: '等待提醒阈值（秒）',
       queueShort: '等待', queueHeading: '首字等待',
       queueDetail: '本轮有 {count} 段等待达到 {sec} 秒。耗时来自请求 TTFT 或本地步骤估算，具体原因未知。',
@@ -219,7 +221,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       detail_auth_error: '本次请求未通过验证或权限检查，请检查登录状态和账号权限。',
       detail_service_unavailable: '模型服务暂不可用，可稍后重试或切换其他模型。',
       detail_unknown: '本次模型请求失败，但报告的信息不足以识别已知原因。',
-      showSpeed: '生成速度', showRequestMetrics: '最近请求', showUsageActivity: 'Token 活动', showModelUsage: '按模型统计用量',
+      showSpeed: '生成速度', showRequestMetrics: '最近请求', showUsageActivity: '按日期统计', showModelUsage: '按模型统计',
       speedAnimation: '动效',
       saveFailed: '保存失败，请重试。',
       panelAuthFailed: '此面板未获授权，无法显示统计。请关闭侧栏，再从 Antigravity 中重新打开 agy-capsule。（S1）',
@@ -247,7 +249,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       outputTip: "最近一次请求输出",
       ttftTip: "首字等待耗时 – 单次请求总耗时（已包含首字等待）。",
       totalTimeTip: "请求总耗时（首字等待 + 流式输出，不含工具执行）。",
-      appearanceSection: '外观', featuresSection: '功能', usageSection: '用量统计',
+      appearanceSection: '全局外观', featuresSection: '功能', sessionCapsuleSection: '会话胶囊', quotaCapsuleSection: '额度胶囊', alertCapsuleSection: '提醒胶囊', chatWindowSection: '聊天窗口', usageSection: '用量统计',
       fxSliderSection: '思考强度滑条', fxOrchestratorSection: 'Orchestrator 胶囊', fxPreviewSection: '实时预览',
       effortMotion: '动画速度', motionFast: '快速', motionFull: '慢速',
       effortTicks: '刻度点', ticksHighlight: '亮白显示', ticksDim: '全部同色', ticksHidden: '隐藏',
@@ -278,6 +280,8 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       requestSectionTip: '在面板展示最近一次请求的 TTFT–总耗时与生成速度，与底栏胶囊独立。',
       turnSectionTip: '从最近一条用户消息到结束，按整轮累计请求数、耗时、写入与思考。',
       usageSectionTip: '仅在开启且打开统计页时读取当前产品目录的本机对话文件，结果不落盘、不上传。合计包含缓存读取（与额度消耗无直接换算），不含已删除对话，不等于账单。',
+      fontFamily: '字体', themeColor: '主题色', fontSourceHan: '思源黑体 / Noto', fontGoogleSans: 'Google Sans', fontSystem: '系统默认', fontCustom: '自定义', fontPresets: '预设', customFont: '自定义中英文字体', customLatinFont: '英文 / 数字', customCjkFont: '中文', customLatinFontPlaceholder: '留空跟随默认，如 Inter, Google Sans', customCjkFontPlaceholder: '留空默认 Noto Sans SC / 思源黑体',
+      otherFeaturesSection: '其他功能', customBubbleColor: '气泡颜色跟随主题色', customBubbleColorHint: '开启后对话气泡与 AI 回复竖线自动使用全局主题色；悬停消息右下角圆点仍可单独调整某一条。', bubbleColorNone: '跟随主题', bubblePreviewUser: '帮我看看这个报错怎么修？', bubblePreviewAgent: '正在排查堆栈信息与相关代码…',
       panelLayout: '面板高度', naturalLayout: '自然高度', matchedLayout: '对齐高度',
       density: '面板间距', compact: '紧凑', standard: '标准', spacious: '舒展',
       quotaIndicator: '额度图形', cacheIndicator: '缓存图形', cacheIndicatorIcon: '图标', ring: '圆环', bar: '进度条',
@@ -339,12 +343,12 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sideChatCapsulesTip: '在側邊聊天輸入框的模型按鈕旁也顯示膠囊',
       sidebarStats: '統計', sidebarSettings: '設定', sidebarFx: '模型', sidebarNavigation: 'Sidebar 頁面',
       settingsLanguage: '設定語言', modelEffortPicker: '最佳化模型膠囊', nativeModelCapsule: '退回原生模型膠囊', nativeModelCapsuleTip: '退回後本頁所有功能均暫時失效', hideModelTags: '隱藏模型標籤', hideDefaultEffort: '隱藏預設強度', customizeModelList: '自訂模型清單', modelPickerEmpty: '請啟用底欄膠囊並開啟已有對話，以列出該對話可用的模型。', modelPickerUnconfirmed: '尚未確認切換，請查看原生選單。', highlightActiveModel: '突出目前模型', childRequestModel: '最近一次請求使用的模型',
-      hideUnavailableQuota: '隱藏不存在的配額視窗',
-      showCacheHitInFooter: '顯示快取命中率',
+      hideUnavailableQuota: '隱藏不存在的配額',
+      showCacheHitInFooter: '快取命中率',
       cacheHitRate: '快取命中率',
       showCacheWarnings: '快取過期提醒',
       cacheWarnMin: '變黃時間（分鐘）', cacheColdMin: '變紅時間（分鐘）',
-      showContextWarnings: '上下文過載提醒', showRequestErrors: '請求失敗提醒',
+      showContextWarnings: '上下文過載提醒', contextWarnPct: '提醒閾值（%）', contextCriticalPct: '過載閾值（%）', showRequestErrors: '請求失敗提醒',
       showQueueWarnings: '首字等待提醒', queueWarnSec: '等待提醒閾值（秒）',
       queueShort: '等待', queueHeading: '首字等待',
       queueDetail: '本輪有 {count} 段等待達到 {sec} 秒。耗時來自請求 TTFT 或本機步驟估算，具體原因未知。',
@@ -361,7 +365,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       detail_auth_error: '本次請求未通過驗證或權限檢查，請檢查登入狀態和帳號權限。',
       detail_service_unavailable: '模型服務暫不可用，可稍後重試或切換其他模型。',
       detail_unknown: '本次模型請求失敗，但回報的資訊不足以識別已知原因。',
-      showSpeed: '生成速度', showRequestMetrics: '最近請求', showUsageActivity: 'Token 活動', showModelUsage: '按模型統計用量',
+      showSpeed: '生成速度', showRequestMetrics: '最近請求', showUsageActivity: '依日期統計', showModelUsage: '依模型統計',
       speedAnimation: '動效',
       saveFailed: '儲存失敗，請重試。',
       panelAuthFailed: '此面板未獲授權，無法顯示統計。請關閉側欄，再從 Antigravity 中重新開啟 agy-capsule。（S1）',
@@ -389,7 +393,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       outputTip: "最近一次請求輸出",
       ttftTip: "首字等待耗時 – 單次請求總耗時（已包含首字等待）。",
       totalTimeTip: "請求總耗時（首字等待 + 串流輸出，不含工具執行）。",
-      appearanceSection: '外觀', featuresSection: '功能', usageSection: '用量統計',
+      appearanceSection: '全域外觀', featuresSection: '功能', sessionCapsuleSection: '會話膠囊', quotaCapsuleSection: '額度膠囊', alertCapsuleSection: '提醒膠囊', chatWindowSection: '聊天視窗', usageSection: '用量統計',
       fxSliderSection: '思考強度滑條', fxOrchestratorSection: 'Orchestrator 膠囊', fxPreviewSection: '即時預覽',
       effortMotion: '動畫速度', motionFast: '快速', motionFull: '慢速',
       effortTicks: '刻度點', ticksHighlight: '亮白顯示', ticksDim: '全部同色', ticksHidden: '隱藏',
@@ -420,6 +424,8 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       requestSectionTip: '於面板展示最近一次請求的 TTFT–總耗時與生成速度，與底欄膠囊獨立。',
       turnSectionTip: '從最近一條使用者訊息到結束，依整輪累計請求數、耗時、寫入與思考。',
       usageSectionTip: '僅在開啟且開啟統計頁時讀取目前產品目錄的本機對話檔案，結果不落碟、不上傳。合計包含快取讀取（與額度消耗無直接換算），不含已刪除對話，不等於帳單。',
+      fontFamily: '字體', themeColor: '主題色', fontSourceHan: '思源黑體 / Noto', fontGoogleSans: 'Google Sans', fontSystem: '系統預設', fontCustom: '自訂', fontPresets: '預設', customFont: '自訂中英文字體', customLatinFont: '英文 / 數字', customCjkFont: '中文', customLatinFontPlaceholder: '留空跟隨預設，如 Inter, Google Sans', customCjkFontPlaceholder: '留空預設 Noto Sans SC / 思源黑體',
+      otherFeaturesSection: '其他功能', customBubbleColor: '氣泡顏色跟隨主題色', customBubbleColorHint: '開啟後對話氣泡與 AI 回覆豎線自動使用全域主題色；懸停訊息右下角圓點仍可單獨調整某一條。', bubbleColorNone: '跟隨主題', bubblePreviewUser: '幫我看看這個報錯怎麼修？', bubblePreviewAgent: '正在排查堆疊資訊與相關程式碼…',
       panelLayout: '面板高度', naturalLayout: '自然高度', matchedLayout: '對齊高度',
       density: '面板間距', compact: '緊湊', standard: '標準', spacious: '舒展',
       quotaIndicator: '額度圖形', cacheIndicator: '快取圖形', cacheIndicatorIcon: '圖示', ring: '圓環', bar: '進度條',
@@ -463,6 +469,14 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     let coldMin = Number.isInteger(rawCold) && rawCold >= 2 && rawCold <= 999 ? rawCold : 4;
     if (coldMin <= warnMin) coldMin = Math.min(999, warnMin + 1);
     return { warnMin, coldMin, warnSec: warnMin * 60, coldSec: coldMin * 60 };
+  }
+  function contextThresholds(prefs = {}) {
+    const rawWarn = Number(prefs?.contextWarnPct);
+    const rawCrit = Number(prefs?.contextCriticalPct);
+    let warnPct = Number.isInteger(rawWarn) && rawWarn >= 1 && rawWarn <= 98 ? rawWarn : 75;
+    let criticalPct = Number.isInteger(rawCrit) && rawCrit >= 2 && rawCrit <= 99 ? rawCrit : 90;
+    if (criticalPct <= warnPct) criticalPct = Math.min(99, warnPct + 1);
+    return { warnPct, criticalPct };
   }
   function makeCacheRingSvg(progress, color, size = 14) {
     const clamped = Math.max(0, Math.min(1, Number(progress || 0)));
@@ -687,7 +701,8 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     const tokens = data.contextEstimate?.tokens ?? data.contextTokens;
     const ratio = limit > 0 ? (tokens || 0) / limit : 0;
     const overflow = kind === 'context_overflow' && !data.contextEstimate;
-    const contextTone = prefs.showContextWarnings === false ? '' : overflow || ratio >= .9 ? 'error' : ratio >= .75 ? 'warning' : '';
+    const { warnPct, criticalPct } = contextThresholds(prefs);
+    const contextTone = prefs.showContextWarnings === false ? '' : overflow || ratio >= criticalPct / 100 ? 'error' : ratio >= warnPct / 100 ? 'warning' : '';
     const contextTip = !contextTone ? '' : overflow ? t.overflowContextTip : t.highContextTip;
     const errorVisible = prefs.showRequestErrors !== false && ['quota_exhausted', 'rate_limited', 'request_timeout', 'network_error', 'auth_error', 'service_unavailable', 'unknown'].includes(kind);
     if (errorVisible) {
@@ -786,8 +801,33 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     for (const block of root.querySelectorAll('[data-generation-block]')) block.hidden = prefs.showRequestMetrics === false || !generation || generation.requestIndex == null;
     return view;
   }
+  const FONT_STACKS = {
+    sourceHan: '"Noto Sans SC", "Source Han Sans CN", "思源黑体 CN", "Source Han Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif',
+    googleSans: '"Google Sans Flex", "Google Sans", "Noto Sans SC", "Source Han Sans CN", "思源黑体 CN", "Source Han Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif',
+    system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Roboto, "Helvetica Neue", Arial, sans-serif',
+  };
+  const GENERIC_FONTS = new Set(['sans-serif', 'serif', 'monospace', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'ui-rounded', 'cursive', 'fantasy']);
+  function parseFontList(raw) {
+    return String(raw || '')
+      .replace(/[;{}\r\n]/g, '')
+      .split(',')
+      .map(part => part.trim().replace(/^['"]+|['"]+$/g, '').replace(/["\\]/g, '').trim())
+      .filter(Boolean)
+      .map(name => GENERIC_FONTS.has(name.toLowerCase()) ? name.toLowerCase() : '"' + name + '"');
+  }
+  function resolveFontStack(prefs = {}) {
+    if (prefs.fontFamily === 'custom') {
+      const latin = parseFontList(prefs.customLatinFont || (!prefs.customCjkFont ? prefs.customFont : ''));
+      const cjk = parseFontList(prefs.customCjkFont);
+      if (latin.length && cjk.length) return [...latin, ...cjk, FONT_STACKS.system].join(', ');
+      if (latin.length) return [...latin, FONT_STACKS.sourceHan].join(', ');
+      if (cjk.length) return [...cjk, FONT_STACKS.system].join(', ');
+      return FONT_STACKS.sourceHan;
+    }
+    return FONT_STACKS[prefs.fontFamily] || FONT_STACKS.sourceHan;
+  }
   function appearance(prefs = {}) {
-    return { panelLayout: prefs.panelLayout || 'natural', density: prefs.density || 'compact', quotaIndicator: prefs.quotaIndicator || 'ring', cacheIndicator: ['ring', 'bar'].includes(prefs.cacheIndicator) ? prefs.cacheIndicator : 'icon', labelCase: prefs.labelCase || 'lowercase', resetFormat: prefs.resetFormat === 'localized' ? 'localized' : 'compact', contextLayout: prefs.contextLayout === 'rows' ? 'rows' : 'columns', turnLayout: prefs.turnLayout === 'rows' ? 'rows' : 'columns', contextMarker: prefs.contextMarker === 'dot' ? 'dot' : 'square', turnMarker: prefs.turnMarker === 'dot' ? 'dot' : 'square', showContextBreakdown: String(prefs.showContextBreakdown !== false), columnLabel: String(prefs.columnLabel !== false), columnValue: String(prefs.columnValue !== false), columnPercent: String(prefs.columnPercent === true) };
+    return { fontFamily: ['sourceHan', 'googleSans', 'system', 'custom'].includes(prefs.fontFamily) ? prefs.fontFamily : 'sourceHan', panelLayout: prefs.panelLayout || 'natural', density: prefs.density || 'compact', quotaIndicator: prefs.quotaIndicator || 'ring', cacheIndicator: ['ring', 'bar'].includes(prefs.cacheIndicator) ? prefs.cacheIndicator : 'icon', labelCase: prefs.labelCase || 'lowercase', resetFormat: prefs.resetFormat === 'localized' ? 'localized' : 'compact', contextLayout: prefs.contextLayout === 'rows' ? 'rows' : 'columns', turnLayout: prefs.turnLayout === 'rows' ? 'rows' : 'columns', contextMarker: prefs.contextMarker === 'dot' ? 'dot' : 'square', turnMarker: prefs.turnMarker === 'dot' ? 'dot' : 'square', showContextBreakdown: String(prefs.showContextBreakdown !== false), columnLabel: String(prefs.columnLabel !== false), columnValue: String(prefs.columnValue !== false), columnPercent: String(prefs.columnPercent === true) };
   }
   function formatReset(isoStr, prefs = {}, now = Date.now()) {
     if (!isoStr) return '';
@@ -816,6 +856,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     }
     const visual = appearance(prefs);
     for (const [key, value] of Object.entries(visual)) root.dataset[key] = value;
+    root.style.setProperty('--agy-font-family', resolveFontStack(prefs));
     const fieldOrder = String(prefs.columnOrder || 'label,value,percent').split(',');
     for (const field of ['label', 'value', 'percent']) root.style.setProperty('--agy-order-' + field, String(Math.max(0, fieldOrder.indexOf(field))));
     const scale = { compact: [4, 6, 8, 10], standard: [6, 8, 10, 12], spacious: [8, 11, 12, 14] }[visual.density] || [4, 6, 8, 10];
@@ -840,7 +881,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     return t;
   }
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return { version: 103, dictionaries, locale, systemLocale, apply, appearance, formatReset, escapeHtml, formatTokens, cacheThresholds, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, ...turnMethods };
+  return { version: 104, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, ...turnMethods };
 }
 
-export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 103) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;
+export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 104) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;

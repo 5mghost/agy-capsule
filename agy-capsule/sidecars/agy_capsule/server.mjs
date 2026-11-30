@@ -5,6 +5,7 @@ import { homedir, release } from 'node:os';
 import { join, basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startDeckInjector } from './deck_injector.mjs';
+import { createBubbleColorStore } from './bubble_colors.mjs';
 import { createSettingsStore } from './settings.mjs';
 import { createPresentation } from './ui.mjs';
 import { summarizeGeneration } from './metrics.mjs';
@@ -21,6 +22,7 @@ import { CURRENT_VERSION, RELEASES_URL, VERSION_ROUTE, createVersionChecker } fr
 import { createPluginUpdater, UPDATE_ROUTE } from './version_update.mjs';
 
 const settingsStore = createSettingsStore();
+const bubbleColorStore = createBubbleColorStore();
 const checkVersion = createVersionChecker({ getPrefs: () => settingsStore.read() });
 const updatePlugin = createPluginUpdater({ sidecarDirectory: dirname(fileURLToPath(import.meta.url)), checkVersion });
 const cloudTelemetryStore = createCloudTelemetryStore();
@@ -299,6 +301,9 @@ if (isMain && (process.env.ANTIGRAVITY_LS_ADDRESS || process.env.ANTIGRAVITY_SID
     onCloudTelemetry: rememberCloudTelemetry,
     onStatus: state => cdpNotice.observe(state),
     onEffortSettingsPatch: patch => settingsStore.update(patch),
+    onBubbleColorPatch: patches => bubbleColorStore.applyPatches(patches),
+    readBubbleColors: convId => bubbleColorStore.readConversation(convId),
+    readDefaultBubbleColor: () => { const s = settingsStore.read(); return s.customBubbleColorEnabled ? (s.themeColor || 'blue') : 'none'; },
     sideChatEnabled: () => settingsStore.read().showSideChatCapsules === true,
   });
   let stopping = false;
