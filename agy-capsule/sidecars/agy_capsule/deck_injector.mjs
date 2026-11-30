@@ -10,6 +10,7 @@ import { AGENT_ENTRY_CSS, readAgentState, renderAgentEntry } from './agent_entry
 import { createMotionThemes, motionThemes } from './motion_themes.mjs';
 import { EFFORT_BAR_CSS, effortEffects, mountEffortBar, mountOrchestratorSwitch } from './effort_bar.mjs';
 import { BUBBLE_COLOR_CSS, BUBBLE_COLOR_PRESETS, createBubbleColorRuntime } from './bubble_colors.mjs';
+import { TIMELINE_CSS, createTimelineRuntime } from './conversation_timeline.mjs';
 import { LAUNCH_PANEL_CSS, createLaunchPanelRuntime } from './launch_panel.mjs';
 import { createUpstreamEffort } from './effort_upstream.mjs';
 import { readCloudTrajectory } from './cloud_telemetry.mjs';
@@ -1831,6 +1832,7 @@ function installRuntime(owner, hash) {
   let nextQuotaRead = 0, readingQuota = false;
   let disposed = false;
   const bubbleColors = createBubbleColorRuntime(BUBBLE_COLOR_PRESETS, BUBBLE_COLOR_CSS);
+  const timeline = createTimelineRuntime(TIMELINE_CSS);
   const launchPanel = createLaunchPanelRuntime(LAUNCH_PANEL_CSS, findMainFooters);
   const children = new Map();
   const childHosts = new Map();
@@ -1958,6 +1960,7 @@ function installRuntime(owner, hash) {
     }
     const sideIds = [...anchors].filter(([el]) => el.matches('[data-testid="side-question-tab-composer"]')).map(([, id]) => id);
     if (render) bubbleColors.sync();
+    if (render) { try { timeline.sync(); } catch {} }
     if (render) { try { launchPanel.sync(detected); } catch {} }
     return { primaryEntry, panes: [...mainHosts.values()], ids, sideIds, hasKnownChildAnchor: [...anchors.keys()].some(el => el.matches('[data-testid="subagent-tab-composer"], [data-testid="side-question-tab-composer"]')) };
   };
@@ -2031,6 +2034,12 @@ function installRuntime(owner, hash) {
       try { bubbleColors.applyServerColors(convId, colorObj, defaultColor); } catch {}
       return true;
     },
+    applyTimeline(convId, turns, enabled, accentHex, caller) {
+      if (caller < owner) return 'superseded';
+      if (caller !== owner || disposed) return false;
+      try { timeline.applyServerTimeline(convId, turns, enabled, accentHex); } catch {}
+      return true;
+    },
     applyLaunchPanel(view, sig, caller) {
       if (caller < owner) return 'superseded';
       if (caller !== owner || disposed) return false;
@@ -2078,6 +2087,7 @@ function installRuntime(owner, hash) {
       disposed = true;
       clearInterval(timer);
       bubbleColors.dispose();
+      timeline.dispose();
       launchPanel.dispose();
       for (const [footer, entry] of [...mainHosts]) removeMain(footer, entry);
       for (const [anchor, entry] of [...childHosts]) removeChild(anchor, entry);
@@ -2093,8 +2103,8 @@ function installRuntime(owner, hash) {
 }
 
 export function buildRuntimeBundle(owner = INSTANCE_TS, readBilling) {
-  const functions = [toView, findMainFooters, findFooterLeft, conversationIdOf, readCompactionEstimate, findSubagentAnchors, resolveInheritedLabel, readPickerState, readAgentState, renderAgentEntry, createMotionThemes, motionThemes, createUpstreamEffort, effortEffects, mountEffortBar, mountOrchestratorSwitch, createBubbleColorRuntime, createLaunchPanelRuntime, syncModelPicker, readCloudTrajectory, createQuotaSnapshot, readComposerQuota, pageMount, installRuntime].map(fn => fn.toString()).join('\n');
-  const effortBar = `const EFFORT_BAR_CSS=${JSON.stringify(EFFORT_BAR_CSS)};const AGENT_ENTRY_CSS=${JSON.stringify(AGENT_ENTRY_CSS)};const BUBBLE_COLOR_CSS=${JSON.stringify(BUBBLE_COLOR_CSS)};const BUBBLE_COLOR_PRESETS=${JSON.stringify(BUBBLE_COLOR_PRESETS)};const LAUNCH_PANEL_CSS=${JSON.stringify(LAUNCH_PANEL_CSS)};`;
+  const functions = [toView, findMainFooters, findFooterLeft, conversationIdOf, readCompactionEstimate, findSubagentAnchors, resolveInheritedLabel, readPickerState, readAgentState, renderAgentEntry, createMotionThemes, motionThemes, createUpstreamEffort, effortEffects, mountEffortBar, mountOrchestratorSwitch, createBubbleColorRuntime, createTimelineRuntime, createLaunchPanelRuntime, syncModelPicker, readCloudTrajectory, createQuotaSnapshot, readComposerQuota, pageMount, installRuntime].map(fn => fn.toString()).join('\n');
+  const effortBar = `const EFFORT_BAR_CSS=${JSON.stringify(EFFORT_BAR_CSS)};const AGENT_ENTRY_CSS=${JSON.stringify(AGENT_ENTRY_CSS)};const BUBBLE_COLOR_CSS=${JSON.stringify(BUBBLE_COLOR_CSS)};const BUBBLE_COLOR_PRESETS=${JSON.stringify(BUBBLE_COLOR_PRESETS)};const TIMELINE_CSS=${JSON.stringify(TIMELINE_CSS)};const LAUNCH_PANEL_CSS=${JSON.stringify(LAUNCH_PANEL_CSS)};`;
   const source = getPresentationScript() + '\n' + effortBar + '\nconst readBillingMode=' + (readBilling?.toString() || 'null') + ';\n' + functions;
   const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
   const code = `(()=>{const INSTANCE_TS=${Number(owner)};if(globalThis.__agyCapsuleDeck?.owner>INSTANCE_TS)return 'superseded';${source}\nconst {escapeHtml,appearance,cacheView,contextBreakdown,quotaView,quotaStaleNote,makeRingSvg}=globalThis.__agyCapsulePresentation;\nreturn installRuntime(INSTANCE_TS,${JSON.stringify(hash)});})()`;
@@ -2333,6 +2343,17 @@ export function startDeckInjector(inspect, options = {}) {
                 const pushed = await run(`globalThis.__agyCapsuleDeck?.applyBubbleColors(${JSON.stringify(mainId)},${JSON.stringify(colorMap)},${owner},${JSON.stringify(defaultColor)})??false`);
                 if (pushed === 'superseded') return await supersede();
                 if (pushed) colorCache.set(mainId, colorJson);
+              }
+            }
+            if (options.readTimeline) {
+              const tl = options.readTimeline(mainId) || { enabled: false, accentHex: '#3b82f6', turns: [] };
+              const tlKey = mainId || '__none__';
+              const tlJson = JSON.stringify(tl);
+              const tlCache = entry.lastTimeline ??= new Map();
+              if (tlCache.get(tlKey) !== tlJson) {
+                const pushed = await run(`globalThis.__agyCapsuleDeck?.applyTimeline(${JSON.stringify(mainId)},${JSON.stringify(tl.turns || [])},${Boolean(tl.enabled)},${JSON.stringify(tl.accentHex || '#3b82f6')},${owner})??false`);
+                if (pushed === 'superseded') return await supersede();
+                if (pushed) tlCache.set(tlKey, tlJson);
               }
             }
             if (mainId && pane.modelConversationId === mainId && Array.isArray(pane.modelFamilies) && pane.modelFamilies.length > 0) {

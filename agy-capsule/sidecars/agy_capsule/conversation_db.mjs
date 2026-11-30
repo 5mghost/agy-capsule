@@ -514,3 +514,46 @@ export function readConversationUsage(dbPath, { immutable = true } = {}) {
     db.close();
   }
 }
+
+export function readConversationTimeline(dbPath) {
+  const db = new DatabaseSync(dbPath, { readOnly: true, timeout: 150 });
+  try {
+    db.exec('PRAGMA busy_timeout = 150');
+    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='steps'").get()) return [];
+    const cols = db.prepare('PRAGMA table_info(steps)').all();
+    const hasPayload = cols.some(c => c.name === 'step_payload');
+    const sql = hasPayload
+      ? 'SELECT idx, metadata, step_payload FROM steps WHERE step_type = 14 ORDER BY idx ASC'
+      : 'SELECT idx, metadata FROM steps WHERE step_type = 14 ORDER BY idx ASC';
+    return db.prepare(sql).all().map(row => {
+      const fields = parsePbMap(Buffer.from(row.metadata || []));
+      const tsBuf = fields.get(1)?.[0];
+      const parts = tsBuf ? parsePbMap(tsBuf) : null;
+      const sec = parts?.has(1) ? parts.get(1)[0] : 0;
+      const nano = parts?.has(2) ? parts.get(2)[0] : 0;
+      const createdAtMs = sec > 0 ? Math.round(sec * 1000 + nano / 1e6) : 0;
+      let summary = '';
+      if (hasPayload && row.step_payload) {
+        const payload = parsePbMap(Buffer.from(row.step_payload));
+        const userInputBuf = payload.get(19)?.[0];
+        if (Buffer.isBuffer(userInputBuf)) {
+          const userInput = parsePbMap(userInputBuf);
+          const textBuf = userInput.get(2)?.[0];
+          if (Buffer.isBuffer(textBuf)) {
+            const raw = textBuf.toString('utf8').replace(/\r/g, '\n');
+            for (const part of raw.split('\n')) {
+              const line = part.replace(/\s+/g, ' ').trim();
+              if (line) {
+                summary = line.length > 64 ? line.slice(0, 63) + '…' : line;
+                break;
+              }
+            }
+          }
+        }
+      }
+      return { idx: row.idx, createdAtMs, summary };
+    });
+  } finally {
+    db.close();
+  }
+}

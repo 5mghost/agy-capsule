@@ -1,11 +1,11 @@
 import { createSidebarHtml, PANEL_VERSION } from './sidebar_ui.mjs';
-import { parseGenRow, parseUsageRow, readConversationSnapshot, readConversationUsage } from './conversation_db.mjs';
+import { parseGenRow, parseUsageRow, readConversationSnapshot, readConversationTimeline, readConversationUsage } from './conversation_db.mjs';
 import { readdirSync, statSync, realpathSync } from 'node:fs';
 import { homedir, release } from 'node:os';
 import { join, basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startDeckInjector } from './deck_injector.mjs';
-import { createBubbleColorStore } from './bubble_colors.mjs';
+import { BUBBLE_COLOR_PRESETS, createBubbleColorStore } from './bubble_colors.mjs';
 import { createSettingsStore } from './settings.mjs';
 import { createPresentation } from './ui.mjs';
 import { summarizeGeneration } from './metrics.mjs';
@@ -229,6 +229,17 @@ async function readSelectedConversation(convId, allowLatest, subagentOnly = fals
 }
 
 const conversationCache = createSqliteSnapshotCache(readConversationSnapshot);
+const timelineCache = createSqliteSnapshotCache(readConversationTimeline);
+const THEME_HEX = Object.fromEntries(BUBBLE_COLOR_PRESETS.map(p => [p.id, p.hex]));
+
+function readTimeline(convId) {
+  const prefs = settingsStore.read();
+  const accentHex = THEME_HEX[prefs.themeColor] || '#3b82f6';
+  if (prefs.showTimeline === false) return { enabled: false, accentHex, turns: [] };
+  const dbPath = convId ? resolveConversationDb(convId, false) : null;
+  const turns = dbPath ? (timelineCache.read(dbPath, false) || []) : [];
+  return { enabled: true, accentHex, turns };
+}
 
 const usageHistory = createUsageHistory({
   directories: conversationDirs,
@@ -277,7 +288,7 @@ const UI_HTML = createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
   updateRoute: UPDATE_ROUTE, diagnosticSystem });
 
 const rememberCloudTelemetry = cloudTelemetryStore.set;
-export { inspectConversation, inspectUsage, readLaunchPanel, saveLaunchWallpaper, UI_HTML, parseGenRow, parseUsageRow, readConversationSnapshot, readConversationUsage, rememberCloudTelemetry };
+export { inspectConversation, inspectUsage, readLaunchPanel, saveLaunchWallpaper, UI_HTML, parseGenRow, parseUsageRow, readConversationSnapshot, readConversationTimeline, readConversationUsage, rememberCloudTelemetry };
 
 const isMain = (() => {
   try {
@@ -337,6 +348,7 @@ if (isMain && (process.env.ANTIGRAVITY_LS_ADDRESS || process.env.ANTIGRAVITY_SID
     onBubbleColorPatch: patches => bubbleColorStore.applyPatches(patches),
     readBubbleColors: convId => bubbleColorStore.readConversation(convId),
     readDefaultBubbleColor: () => { const s = settingsStore.read(); return s.customBubbleColorEnabled ? (s.themeColor || 'blue') : 'none'; },
+    readTimeline,
     sideChatEnabled: () => settingsStore.read().showSideChatCapsules === true,
     readLaunchPanel,
   });
