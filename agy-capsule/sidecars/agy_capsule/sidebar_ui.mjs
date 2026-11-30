@@ -982,6 +982,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .pv-launch-text { width: 100%; }
     .pv-launch-note { font-size: 11.5px; line-height: 1.45; color: var(--muted-foreground, #8e8e93); }
     .pv-launch-note[data-error="true"] { color: #ef4444; }
+    .pv-launch-row > .pv-launch-note { flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pv-launch-mods { display: flex; flex-wrap: wrap; gap: 6px 16px; }
     /* One grid for every slider: the end labels share their columns, so all tracks start and end at the same x. */
     .pv-launch-sliders { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 4px 8px; }
@@ -1438,12 +1439,12 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     <div class="setting-card pv-launch-card" id="setting-launch-options"${DEFAULT_SETTINGS.launchPanel ? '' : ' hidden'}>
       <div class="pv-launch-row" data-setting-card="launchWallpaper">
         <span class="setting-label" data-i18n="launchWallpaper"></span>
+        <span class="pv-launch-note" id="setting-launch-wallpaper-note" role="status" hidden></span>
         <span class="pv-launch-actions">
           <label class="pv-launch-btn"><input id="setting-launch-wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" /><span data-i18n="launchWallpaperPick"></span></label>
           <button type="button" class="pv-launch-btn" id="setting-launch-wallpaper-remove"><span data-i18n="launchWallpaperRemove"></span></button>
         </span>
       </div>
-      <div class="pv-launch-note" id="setting-launch-wallpaper-note" role="status" hidden></div>
       <label class="pv-launch-row" data-setting-card="launchLayout"><span class="setting-label" data-i18n="launchLayout"></span>
         <select name="launchLayout"><option value="auto" data-i18n="launchLayoutAuto"></option><option value="side" data-i18n="launchLayoutSide"></option><option value="stacked" data-i18n="launchLayoutStacked"></option></select>
       </label>
@@ -2535,6 +2536,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       if (!launchNoteEl) return;
       launchNoteEl.dataset.error = 'true';
       launchNoteEl.textContent = settingsLabels[key] || key;
+      launchNoteEl.title = launchNoteEl.textContent;
       launchNoteEl.hidden = false;
     };
     async function postLaunchWallpaper(body) {
