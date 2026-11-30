@@ -17,8 +17,8 @@ const WALLPAPER_TYPES = [
 
 // One wallpaper file lives beside settings.json. The page receives it as a data URL,
 // read again only after the file changes.
-export function createWallpaperStore(directory = join(homedir(), '.gemini', 'config', 'agy-capsule')) {
-  const base = join(directory, 'launch-wallpaper');
+export function createWallpaperStore(directory = join(homedir(), '.gemini', 'config', 'agy-capsule'), name = 'launch-wallpaper', maxBytes = WALLPAPER_MAX_BYTES) {
+  const base = join(directory, name);
   let cached = null;
   const find = () => {
     for (const [mime, ext] of WALLPAPER_TYPES) {
@@ -30,7 +30,7 @@ export function createWallpaperStore(directory = join(homedir(), '.gemini', 'con
   };
   function read() {
     const file = find();
-    if (!file || file.stat.size > WALLPAPER_MAX_BYTES) { cached = null; return null; }
+    if (!file || file.stat.size > maxBytes) { cached = null; return null; }
     const key = `${file.mime}:${file.stat.size}:${Math.round(file.stat.mtimeMs)}`;
     if (cached?.key === key) return cached;
     try {
@@ -49,7 +49,7 @@ export function createWallpaperStore(directory = join(homedir(), '.gemini', 'con
     if (!match) return { error: 'type' };
     const type = WALLPAPER_TYPES.find(([mime]) => mime === match[1]);
     const buf = Buffer.from(match[2], 'base64');
-    if (!buf.length || buf.length > WALLPAPER_MAX_BYTES) return { error: 'size' };
+    if (!buf.length || buf.length > maxBytes) return { error: 'size' };
     if (!type[2](buf)) return { error: 'type' };
     mkdirSync(directory, { recursive: true });
     const tmp = `${base}.${process.pid}.tmp`;

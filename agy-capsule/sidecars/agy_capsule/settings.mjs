@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'no
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-export const DEFAULT_SETTINGS = Object.freeze({ language: 'en', settingsLanguage: 'zh-CN', fontFamily: 'sourceHan', customLatinFont: '', customCjkFont: '', panelLayout: 'natural', density: 'compact', panelAnimation: 'fast', panelShadow: 'rich', hoverModelMenu: false, quotaIndicator: 'ring', cacheIndicator: 'icon', labelCase: 'lowercase', resetFormat: 'compact', contextLayout: 'columns', turnLayout: 'columns', contextMarker: 'square', turnMarker: 'square', showContextBreakdown: true, columnLabel: true, columnValue: true, columnPercent: false, columnOrder: 'label,value,percent', highlightActiveModel: false, modelEffortPicker: false, showEffortBar: false, hideModelTags: false, hideDefaultEffort: false, customizeModelList: false, hiddenModels: Object.freeze([]), hideUnavailableQuota: true, showCacheHitInFooter: false, cacheHitDecimal: false, showCacheWarnings: true, cacheWarnMin: 3, cacheColdMin: 4, showContextWarnings: true, contextWarnPct: 75, contextCriticalPct: 90, showRequestErrors: true, notifyCdpRestart: true, showSideChatCapsules: false, showTimeline: true, notifyUpdates: true, showSpeed: true, speedAnimation: false, showRequestMetrics: true, showAvgTps: false, showTurnMetrics: false, showCompactionCount: false, showConversationUsage: false, showQueueWarnings: true, queueWarnSec: 30, showUsageActivity: false, showModelUsage: false, themeColor: 'blue', customBubbleColorEnabled: false, effortMotion: 'fast', effortTicks: 'highlight', showModelDots: true, effortTheme: 'auto', geminiTheme: 'physical', claudeTheme: 'matrix', codexTheme: 'nebula', orchestratorMode: 'follow', orchestrator3dStyle: 'helix', orchestratorIcon: 'prism', launchPanel: false, launchLayout: 'auto', launchWallpaper: 'none', launchShowQuota: true, launchShowUsage: true, launchShowHeatmap: true, launchShowModels: true, launchPanelWidth: 780, launchPanelHeight: 0, launchImageWidth: 40, launchFocusY: 20, launchGreeting: '' });
+export const DEFAULT_SETTINGS = Object.freeze({ language: 'en', settingsLanguage: 'zh-CN', fontFamily: 'sourceHan', customLatinFont: '', customCjkFont: '', panelLayout: 'natural', density: 'compact', panelAnimation: 'fast', panelShadow: 'rich', hoverModelMenu: false, quotaIndicator: 'ring', cacheIndicator: 'icon', labelCase: 'lowercase', resetFormat: 'compact', contextLayout: 'columns', turnLayout: 'columns', contextMarker: 'square', turnMarker: 'square', showContextBreakdown: true, columnLabel: true, columnValue: true, columnPercent: false, columnOrder: 'label,value,percent', highlightActiveModel: false, modelEffortPicker: false, showEffortBar: false, hideModelTags: false, hideDefaultEffort: false, customizeModelList: false, hiddenModels: Object.freeze([]), hideUnavailableQuota: true, showCacheHitInFooter: false, cacheHitDecimal: false, showCacheWarnings: true, cacheWarnMin: 3, cacheColdMin: 4, showContextWarnings: true, contextWarnPct: 75, contextCriticalPct: 90, showRequestErrors: true, notifyCdpRestart: true, showSideChatCapsules: false, showTimeline: true, notifyUpdates: true, showSpeed: true, speedAnimation: false, showRequestMetrics: true, showAvgTps: false, showTurnMetrics: false, showCompactionCount: false, showConversationUsage: false, showQueueWarnings: true, queueWarnSec: 30, showUsageActivity: false, showModelUsage: false, themeColor: 'blue', customBubbleColorEnabled: false, effortMotion: 'fast', effortTicks: 'highlight', showModelDots: true, effortTheme: 'auto', geminiTheme: 'physical', claudeTheme: 'matrix', codexTheme: 'nebula', orchestratorMode: 'follow', orchestrator3dStyle: 'helix', orchestratorIcon: 'prism', launchPanel: false, launchLayout: 'auto', launchWallpaper: 'none', launchShowQuota: true, launchShowUsage: true, launchShowHeatmap: true, launchShowModels: true, launchPanelWidth: 780, launchPanelHeight: 0, launchImageWidth: 40, launchFocusY: 20, launchGreeting: '', inputPet: false, inputPetKind: 'sprite', inputPetSize: 64, inputPetImages: Object.freeze([]) });
 const choices = {
   language: ['en', 'zh-CN', 'zh-TW'],
   settingsLanguage: ['en', 'zh-CN', 'zh-TW'],
@@ -70,6 +70,8 @@ const choices = {
   launchShowUsage: [true, false],
   launchShowHeatmap: [true, false],
   launchShowModels: [true, false],
+  inputPet: [true, false],
+  inputPetKind: ['sprite', 'custom'],
 };
 const numericRanges = {
   cacheWarnMin: [1, 998],
@@ -81,6 +83,7 @@ const numericRanges = {
   launchPanelHeight: [0, 640],
   launchImageWidth: [28, 52],
   launchFocusY: [0, 100],
+  inputPetSize: [40, 112],
 };
 
 // Shown as text on the launch panel; lines are separated by "|".
@@ -106,6 +109,9 @@ export function validateSettings(raw) {
   const validLists = Array.isArray(raw?.hiddenModels)
     ? [['hiddenModels', [...new Set(raw.hiddenModels.filter(item => typeof item === 'string' && item.trim()).map(item => item.trim()))].slice(0, 200)]]
     : [];
+  if (Array.isArray(raw?.inputPetImages)) {
+    validLists.push(['inputPetImages', ['idle', 'running', 'done', 'failed', 'sleeping'].filter(state => raw.inputPetImages.includes(state))]);
+  }
   return Object.fromEntries([...validChoices, ...validNumbers, ...validStrings, ...validLists]);
 }
 
@@ -132,6 +138,7 @@ export function normalizeSettings(raw = {}) {
   }
   if (next.showSpeed === false) next.speedAnimation = false;
   next.hiddenModels = [...(next.hiddenModels || [])];
+  next.inputPetImages = [...(next.inputPetImages || [])];
   return next;
 }
 
@@ -153,7 +160,7 @@ export function createSettingsStore(filePath = join(homedir(), '.gemini', 'confi
         lastStat = '';
       }
     }
-    return { ...cached, hiddenModels: [...(cached.hiddenModels || [])] };
+    return { ...cached, hiddenModels: [...(cached.hiddenModels || [])], inputPetImages: [...(cached.inputPetImages || [])] };
   }
   function update(patch) {
     const current = read();

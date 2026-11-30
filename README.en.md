@@ -91,6 +91,12 @@ Desktop App only; the IDE edition (`agy-capsule-ide`) does not support it. Off b
 
 On the New Conversation page, a card above the input box shows a greeting, the 5-hour and weekly quota left in each pool, today's and this week's usage with this week's cache share, each model's share of tokens (switch between week, month and all time), and the last year of token activity. The mark on each quota bar is where an even pace would leave you: a gap inside the coloured bar means you are using quota more slowly than that, a line past its end means faster. You can upload a wallpaper (any common image format; it is scaled to at most 1600px on its longest side and saved as WebP with transparency kept, and an animated GIF keeps its first frame) and the card takes its colours from it; choose image left, image on top, or automatic by width. The greeting is yours to write: separate several with `|` to rotate daily, and use `{period}`, `{weekday}` or `{date}`. While the card is shown it hides Antigravity's own logo and greeting; when the window is too short the card hides itself and they come back.
 
+## Input pet
+
+Desktop App only; the IDE edition does not support it. Off by default; turn it on under Settings → Input pet in the sidebar.
+
+A small pixel character peeks over the top-right corner of the main input box and follows the conversation: it blinks when idle, sparkles while the agent works, hops when a turn finishes, frowns and sweats on an error, and falls asleep after 10 idle minutes. Hover for its state; clicking makes it hop with a heart and does nothing else. The size is adjustable, and you can use your own pictures instead, one per state; GIF, APNG and animated WebP play as they are.
+
 ## Language and appearance
 
 ☑ **Settings language**: English, Simplified Chinese, Traditional Chinese. The language of the settings page.

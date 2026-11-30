@@ -19,6 +19,7 @@ import { createCdpNoticeManager } from './cdp_notice.mjs';
 import { createCloudTelemetryStore } from './cloud_telemetry.mjs';
 import { createUsageHistory } from './usage_history.mjs';
 import { buildLaunchView, createWallpaperStore, launchSignature } from './launch_panel.mjs';
+import { PET_STATES, buildPetView, createPetImageStore, petSignature } from './input_pet.mjs';
 import { CURRENT_VERSION, RELEASES_URL, VERSION_ROUTE, createVersionChecker } from './version_check.mjs';
 import { createPluginUpdater, UPDATE_ROUTE } from './version_update.mjs';
 
@@ -284,11 +285,32 @@ function saveLaunchWallpaper(data) {
   return settingsStore.update({ launchWallpaper: 'custom' });
 }
 
+// Input pet: the view plus any custom pictures, sent again only when either changes.
+const petImageStore = createPetImageStore();
+function readInputPet() {
+  const prefs = settingsStore.read();
+  if (prefs.inputPet !== true) return null;
+  const images = {};
+  if (prefs.inputPetKind === 'custom') for (const state of PET_STATES) { const image = petImageStore.read(state); if (image) images[state] = image; }
+  const view = buildPetView({ prefs, presentation, images });
+  return { view, sig: petSignature(view), images: Object.fromEntries(Object.entries(images).map(([state, image]) => [state, image.dataUrl])) };
+}
+function savePetImage(data) {
+  const state = PET_STATES.includes(data?.state) ? data.state : null;
+  if (!state) return { error: 'state' };
+  if (data.remove === true) petImageStore.remove(state);
+  else {
+    const result = petImageStore.save(state, data.dataUrl);
+    if (result.error) return { error: result.error };
+  }
+  return settingsStore.update({ inputPetImages: petImageStore.present() });
+}
+
 const UI_HTML = createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEASES_URL, versionRoute: VERSION_ROUTE,
   updateRoute: UPDATE_ROUTE, diagnosticSystem });
 
 const rememberCloudTelemetry = cloudTelemetryStore.set;
-export { inspectConversation, inspectUsage, readLaunchPanel, saveLaunchWallpaper, UI_HTML, parseGenRow, parseUsageRow, readConversationSnapshot, readConversationTimeline, readConversationUsage, rememberCloudTelemetry };
+export { inspectConversation, inspectUsage, readInputPet, readLaunchPanel, saveLaunchWallpaper, savePetImage, UI_HTML, parseGenRow, parseUsageRow, readConversationSnapshot, readConversationTimeline, readConversationUsage, rememberCloudTelemetry };
 
 const isMain = (() => {
   try {
@@ -330,6 +352,7 @@ export async function startPanel(loadSdk = () => import('sidecar_sdk'), env = pr
   app.api('/api/usage', (data) => inspectUsage(settingsStore.read(), data?.conversationId ?? app.config?.conversationId ?? ''), 'POST');
   app.api('/api/settings', (data) => settingsStore.update(data), 'POST');
   app.api('/api/launch-wallpaper', (data) => saveLaunchWallpaper(data), 'POST');
+  app.api('/api/pet-image', (data) => savePetImage(data), 'POST');
   app.api(VERSION_ROUTE, data => checkVersion(data?.mode), 'POST');
   app.api(UPDATE_ROUTE, data => updatePlugin(data?.version), 'POST');
   app.api('/api/fix-cdp-shortcut', () => cdpNotice.fixShortcuts(), 'POST');
@@ -351,6 +374,7 @@ if (isMain && (process.env.ANTIGRAVITY_LS_ADDRESS || process.env.ANTIGRAVITY_SID
     readTimeline,
     sideChatEnabled: () => settingsStore.read().showSideChatCapsules === true,
     readLaunchPanel,
+    readInputPet,
   });
   let stopping = false;
   const shutdown = async (reason) => {

@@ -1473,6 +1473,27 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         <label class="setting-check" data-setting-card="launchShowModels"><input name="launchShowModels" type="checkbox"${DEFAULT_SETTINGS.launchShowModels ? ' checked' : ''} /><span data-i18n="launchShowModels"></span></label>
       </div>
     </div>
+
+    <div class="settings-scope" data-settings-scope="pet" data-i18n="inputPetSection"></div>
+    ${renderCheckCard({ id: 'setting-input-pet', helpId: 'input-pet', key: 'inputPet', tip: 'inputPetTip', checked: DEFAULT_SETTINGS.inputPet })}
+    <div class="setting-card pv-launch-card" id="setting-pet-options"${DEFAULT_SETTINGS.inputPet ? '' : ' hidden'}>
+      <label class="pv-launch-row" data-setting-card="inputPetKind"><span class="setting-label" data-i18n="inputPetKind"></span>
+        <select name="inputPetKind"><option value="sprite" data-i18n="inputPetKindSprite"></option><option value="custom" data-i18n="inputPetKindCustom"></option></select>
+      </label>
+      <div class="pv-launch-sliders">
+        <label class="pv-launch-srow" data-setting-card="inputPetSize"><span class="setting-label" data-i18n="inputPetSize"></span>
+          <span class="pv-launch-end pv-launch-lo" data-i18n="launchImageSmall"></span><input name="inputPetSize" type="range" min="40" max="112" step="4" /><span class="pv-launch-end" data-i18n="launchImageLarge"></span>
+        </label>
+      </div>
+      <div class="pv-launch-card" id="setting-pet-custom" data-setting-card="inputPetImages" hidden>
+        <div class="pv-launch-row" data-pet-state="idle"><span class="setting-label" data-i18n="petState_idle"></span><span class="pv-launch-note" role="status" hidden></span><span class="pv-launch-actions"><label class="pv-launch-btn"><input type="file" accept="image/*" data-pet-file="idle" /><span data-i18n="launchWallpaperPick"></span></label><button type="button" class="pv-launch-btn" data-pet-remove="idle" hidden><span data-i18n="launchWallpaperRemove"></span></button></span></div>
+        <div class="pv-launch-row" data-pet-state="running"><span class="setting-label" data-i18n="petState_running"></span><span class="pv-launch-note" role="status" hidden></span><span class="pv-launch-actions"><label class="pv-launch-btn"><input type="file" accept="image/*" data-pet-file="running" /><span data-i18n="launchWallpaperPick"></span></label><button type="button" class="pv-launch-btn" data-pet-remove="running" hidden><span data-i18n="launchWallpaperRemove"></span></button></span></div>
+        <div class="pv-launch-row" data-pet-state="done"><span class="setting-label" data-i18n="petState_done"></span><span class="pv-launch-note" role="status" hidden></span><span class="pv-launch-actions"><label class="pv-launch-btn"><input type="file" accept="image/*" data-pet-file="done" /><span data-i18n="launchWallpaperPick"></span></label><button type="button" class="pv-launch-btn" data-pet-remove="done" hidden><span data-i18n="launchWallpaperRemove"></span></button></span></div>
+        <div class="pv-launch-row" data-pet-state="failed"><span class="setting-label" data-i18n="petState_failed"></span><span class="pv-launch-note" role="status" hidden></span><span class="pv-launch-actions"><label class="pv-launch-btn"><input type="file" accept="image/*" data-pet-file="failed" /><span data-i18n="launchWallpaperPick"></span></label><button type="button" class="pv-launch-btn" data-pet-remove="failed" hidden><span data-i18n="launchWallpaperRemove"></span></button></span></div>
+        <div class="pv-launch-row" data-pet-state="sleeping"><span class="setting-label" data-i18n="petState_sleeping"></span><span class="pv-launch-note" role="status" hidden></span><span class="pv-launch-actions"><label class="pv-launch-btn"><input type="file" accept="image/*" data-pet-file="sleeping" /><span data-i18n="launchWallpaperPick"></span></label><button type="button" class="pv-launch-btn" data-pet-remove="sleeping" hidden><span data-i18n="launchWallpaperRemove"></span></button></span></div>
+        <div class="pv-launch-note" data-i18n="inputPetCustomHint"></div>
+      </div>
+    </div>
   </section>
 
   <section class="settings settings-fx sidebar-view" id="sidebar-fx" role="tabpanel" aria-labelledby="sidebar-tab-fx" tabindex="0" hidden>
@@ -2364,6 +2385,11 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         if (bubbleColorOn) bubblePreview.style.setProperty('--pv-bubble-accent', themeHex);
         else bubblePreview.style.removeProperty('--pv-bubble-accent');
       }
+      const petOptions = document.getElementById('setting-pet-options');
+      if (petOptions) petOptions.hidden = prefs.inputPet !== true;
+      const petCustom = document.getElementById('setting-pet-custom');
+      if (petCustom) petCustom.hidden = prefs.inputPetKind !== 'custom';
+      for (const button of document.querySelectorAll('[data-pet-remove]')) button.hidden = !(prefs.inputPetImages || []).includes(button.dataset.petRemove);
       const launchOptions = document.getElementById('setting-launch-options');
       if (launchOptions) launchOptions.hidden = prefs.launchPanel !== true;
       const launchGreetingInput = document.querySelector('.settings input[name="launchGreeting"]');
@@ -2556,10 +2582,10 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     });
     // The card never shows more than a few hundred pixels of the picture, so any image is scaled to
     // at most 1600px on its longest side and saved as WebP (transparency kept) before it is sent.
-    async function shrinkWallpaper(file) {
+    async function shrinkWallpaper(file, maxSide = 1600) {
       const bitmap = await createImageBitmap(file);
       try {
-        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(bitmap.width * scale));
         canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -2574,6 +2600,32 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       } finally { bitmap.close?.(); }
     }
     document.getElementById('setting-launch-wallpaper-remove')?.addEventListener('click', () => void postLaunchWallpaper({ remove: true }));
+    // Pet pictures: small animated files are sent untouched so they keep playing; anything else is
+    // scaled to 256px and saved as WebP.
+    async function postPetImage(state, body) {
+      const note = document.querySelector('[data-pet-state="' + state + '"] .pv-launch-note');
+      const fail = key => { if (note) { note.dataset.error = 'true'; note.textContent = settingsLabels[key] || key; note.title = note.textContent; note.hidden = false; } };
+      try {
+        const res = await postApi('/api/pet-image', { state, ...body });
+        const data = await res.json();
+        if (!res.ok || data.error) { fail(data.error === 'size' || data.error === 'type' ? 'launchWallpaperUnreadable' : 'launchWallpaperFailed'); return; }
+        if (note) { delete note.dataset.error; note.hidden = true; }
+        applySettings(data, true);
+      } catch { fail('launchWallpaperFailed'); }
+    }
+    const readAsDataUrl = file => new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = reject; reader.readAsDataURL(file); });
+    for (const input of document.querySelectorAll('[data-pet-file]')) {
+      input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        const state = input.dataset.petFile;
+        const keep = ['image/gif', 'image/png', 'image/webp'].includes(file.type) && file.size <= 1.5 * 1024 * 1024;
+        void (keep ? readAsDataUrl(file) : shrinkWallpaper(file, 256)).then(dataUrl => postPetImage(state, { dataUrl }),
+          () => postPetImage(state, { dataUrl: '' }));
+      });
+    }
+    for (const button of document.querySelectorAll('[data-pet-remove]')) button.addEventListener('click', () => void postPetImage(button.dataset.petRemove, { remove: true }));
     var modelListSig = '';
     function formatModelListName(name) {
       const short = String(name || '').replace(/^(?:Gemini|Claude)\\s+/i, '').trim();
