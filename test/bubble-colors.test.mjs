@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { BUBBLE_COLOR_PRESETS, createBubbleColorStore } from '../agy-capsule/sidecars/agy_capsule/bubble_colors.mjs';
+import { BUBBLE_COLOR_PRESETS, createBubbleColorRuntime, createBubbleColorStore } from '../agy-capsule/sidecars/agy_capsule/bubble_colors.mjs';
 import { buildRuntimeBundle } from '../agy-capsule/sidecars/agy_capsule/deck_injector.mjs';
 
 test('bubble color store persists patches, clears colors, and ignores invalid entries', () => {
@@ -47,4 +47,74 @@ test('runtime bundle includes bubble color runtime and curated presets', () => {
   assert.ok(code.includes('createBubbleColorRuntime'));
   assert.ok(code.includes('BUBBLE_COLOR_PRESETS'));
   assert.ok(code.includes('agy-turn-color-btn'));
+});
+
+test('bubble color observer ignores streaming assistant nodes and syncs on relevant mutations', () => {
+  const prevDoc = globalThis.document;
+  const prevMO = globalThis.MutationObserver;
+  const prevRAF = globalThis.requestAnimationFrame;
+  const prevCAF = globalThis.cancelAnimationFrame;
+
+  let moCallback = null;
+  let queryCount = 0;
+  let rafQueue = [];
+
+  globalThis.document = {
+    body: { appendChild() {} },
+    head: { appendChild() {} },
+    getElementById: () => null,
+    createElement: () => ({ id: '', textContent: '', style: { setProperty() {}, removeProperty() {} }, remove() {} }),
+    addEventListener() {},
+    removeEventListener() {},
+    querySelectorAll: (sel) => {
+      if (sel === '[data-testid="conversation-view"][data-cascade-id]') queryCount++;
+      return [];
+    },
+  };
+  globalThis.MutationObserver = class {
+    constructor(cb) { moCallback = cb; }
+    observe() {}
+    disconnect() { moCallback = null; }
+  };
+  globalThis.requestAnimationFrame = (fn) => {
+    rafQueue.push(fn);
+    return rafQueue.length;
+  };
+  globalThis.cancelAnimationFrame = () => { rafQueue = []; };
+
+  const makeEl = (testId, cls = '') => ({
+    nodeType: 1,
+    matches: (sel) => (testId && sel.includes(`"${testId}"`)) || (cls && sel.includes(cls)),
+    closest: (sel) => (testId && sel.includes(`"${testId}"`)) || (cls && sel.includes(cls)) ? {} : null,
+    querySelector: () => null,
+  });
+
+  try {
+    const rt = createBubbleColorRuntime(BUBBLE_COLOR_PRESETS);
+    assert.ok(moCallback, 'MutationObserver should be registered');
+
+    // Streaming text node and assistant paragraph mutations should be ignored.
+    moCallback([
+      { type: 'childList', target: makeEl('assistant-message'), addedNodes: [{ nodeType: 3 }], removedNodes: [] },
+      { type: 'childList', target: makeEl('assistant-message'), addedNodes: [makeEl('markdown-chunk')], removedNodes: [] },
+      { type: 'childList', target: makeEl('user-message'), addedNodes: [makeEl('', '.agy-turn-color-btn')], removedNodes: [] },
+    ]);
+    assert.equal(rafQueue.length, 0);
+    assert.equal(queryCount, 0);
+
+    // Adding a user message should schedule sync on the next animation frame.
+    moCallback([
+      { type: 'childList', target: makeEl('conversation-view'), addedNodes: [makeEl('user-message')], removedNodes: [] },
+    ]);
+    assert.equal(rafQueue.length, 1);
+    rafQueue.shift()();
+    assert.equal(queryCount, 1);
+
+    rt.dispose();
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.MutationObserver = prevMO;
+    globalThis.requestAnimationFrame = prevRAF;
+    globalThis.cancelAnimationFrame = prevCAF;
+  }
 });

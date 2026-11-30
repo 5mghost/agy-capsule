@@ -403,16 +403,71 @@ export function createBubbleColorRuntime(presets, cssText) {
     }
   };
 
+  let syncTimer = 0;
+  let lastSyncAt = 0;
+  const SYNC_THROTTLE_MS = 150;
+
+  const runScheduledSync = () => {
+    rafId = 0;
+    lastSyncAt = Date.now();
+    sync();
+  };
+
   const scheduleSync = () => {
-    if (rafId) return;
-    rafId = requestAnimationFrame(() => {
-      rafId = 0;
-      sync();
-    });
+    if (rafId || syncTimer) return;
+    const elapsed = Date.now() - lastSyncAt;
+    const trigger = () => {
+      if (typeof requestAnimationFrame === 'function') {
+        rafId = requestAnimationFrame(runScheduledSync);
+      } else {
+        runScheduledSync();
+      }
+    };
+    if (elapsed >= SYNC_THROTTLE_MS || typeof setTimeout !== 'function') {
+      trigger();
+    } else {
+      syncTimer = setTimeout(() => {
+        syncTimer = 0;
+        trigger();
+      }, SYNC_THROTTLE_MS - elapsed);
+    }
+  };
+
+  const RELEVANT_SELECTOR = '[data-testid="conversation-view"], [data-testid="user-message"], [data-testid="user-message-actions"]';
+  const SELF_SELECTOR = '.agy-turn-color-btn, .agy-color-popover, .agy-color-tip';
+  const isRelevantNode = (node) => {
+    if (!node || node.nodeType !== 1) return false;
+    if (node.matches?.(SELF_SELECTOR)) return false;
+    if (node.matches?.(RELEVANT_SELECTOR)) return true;
+    return Boolean(node.querySelector?.(RELEVANT_SELECTOR));
+  };
+  const hasRelevantMutation = (mutations) => {
+    for (const m of mutations) {
+      if (m.type !== 'childList') continue;
+      if (m.target?.closest?.(SELF_SELECTOR)) continue;
+      if (m.target?.closest?.('[data-testid="user-message"]')) {
+        for (const n of m.addedNodes) {
+          if (n?.nodeType === 1 && !n.matches?.(SELF_SELECTOR)) return true;
+        }
+        for (const n of m.removedNodes) {
+          if (n?.nodeType === 1 && !n.matches?.(SELF_SELECTOR)) return true;
+        }
+        continue;
+      }
+      for (const n of m.addedNodes) {
+        if (isRelevantNode(n)) return true;
+      }
+      for (const n of m.removedNodes) {
+        if (isRelevantNode(n)) return true;
+      }
+    }
+    return false;
   };
 
   if (document.body) {
-    observer = new MutationObserver(() => scheduleSync());
+    observer = new MutationObserver((mutations) => {
+      if (hasRelevantMutation(mutations)) scheduleSync();
+    });
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
@@ -443,6 +498,7 @@ export function createBubbleColorRuntime(presets, cssText) {
       hideTip();
       closePopover();
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      if (syncTimer) { clearTimeout(syncTimer); syncTimer = 0; }
       observer?.disconnect();
       observer = null;
       document.removeEventListener?.('click', onDocClick, true);

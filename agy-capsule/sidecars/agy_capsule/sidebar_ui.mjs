@@ -979,15 +979,16 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .pv-launch-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
     .pv-launch-btn:focus-within, .pv-launch-btn:focus-visible { outline: 2px solid var(--agy-theme-accent, #3b82f6); outline-offset: 1px; }
     .pv-launch-row select, .pv-launch-text { font: inherit; font-size: 12px; color: var(--foreground, #ebebeb); background: var(--card, #222225); border: 1px solid var(--border, #444); border-radius: 5px; padding: 3px 7px; }
-    .pv-launch-text { width: 100%; }
+    .pv-launch-text { width: 100%; min-height: 46px; line-height: 1.45; padding: 6px 8px; resize: vertical; }
+    .pv-launch-text::placeholder { color: var(--muted-foreground, #8e8e93); opacity: 0.85; }
     .pv-launch-note { font-size: 11.5px; line-height: 1.45; color: var(--muted-foreground, #8e8e93); }
     .pv-launch-note[data-error="true"] { color: #ef4444; }
     .pv-launch-row > .pv-launch-note { flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pv-launch-mods { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-    /* One grid for every slider: the end labels share their columns, so all tracks start and end at the same x. */
-    .pv-launch-sliders { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 4px 8px; }
+    /* One grid for every slider: label and end labels share their columns, so each slider stays on one compact row with aligned tracks. */
+    .pv-launch-sliders { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr) max-content; align-items: center; gap: 8px 6px; }
     .pv-launch-srow { display: contents; }
-    .pv-launch-srow > .setting-label { grid-column: 1 / -1; margin-top: 4px; }
+    .pv-launch-srow > .setting-label { white-space: nowrap; padding-right: 4px; }
     .pv-launch-srow input { width: 100%; min-width: 0; margin: 0; accent-color: var(--agy-theme-accent, #3b82f6); }
     .pv-launch-end { font-size: 11px; color: var(--muted-foreground, #8e8e93); white-space: nowrap; }
     .pv-launch-lo { text-align: right; }
@@ -1146,6 +1147,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
 
   <section class="settings sidebar-view" id="sidebar-settings" role="tabpanel" aria-labelledby="sidebar-tab-settings" tabindex="0" hidden>
     ${ide ? '<div class="ide-tools" id="ide-maintenance"><button type="button" data-ide-action="check"></button><button type="button" data-ide-action="install"></button><button type="button" data-ide-action="repair"></button><button type="button" data-ide-action="data-directory"></button><button type="button" data-ide-action="updates" aria-pressed="false"></button></div>' : ''}
+    ${renderCheckCard({ id: 'setting-notify-cdp-restart', helpId: 'notify-cdp-restart', key: 'notifyCdpRestart', tip: 'cdpRestartPreview', checked: DEFAULT_SETTINGS.notifyCdpRestart })}
     ${renderPickCard('settingsLanguage', [
       ['en', '', 'EN'],
       ['zh-CN', '', '简'],
@@ -1156,7 +1158,6 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       ['zh-CN', '', '简'],
       ['zh-TW', '', '繁'],
     ], { helpId: 'language-scope', tip: 'languageScopeNote' })}
-    ${renderCheckCard({ id: 'setting-notify-cdp-restart', helpId: 'notify-cdp-restart', key: 'notifyCdpRestart', tip: 'cdpRestartPreview', checked: DEFAULT_SETTINGS.notifyCdpRestart })}
 
     <div class="settings-scope" data-settings-scope="appearance" data-i18n="appearanceSection"></div>
     <div class="setting-card" data-setting-card="themeColor">
@@ -1415,6 +1416,8 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     ${renderCheckCard({ id: 'setting-model-usage', key: 'showModelUsage', checked: DEFAULT_SETTINGS.showModelUsage })}
 
     <div class="settings-scope" data-settings-scope="chat" data-i18n="chatWindowSection"></div>
+    ${renderCheckCard({ id: 'setting-side-chat-capsules', helpId: 'side-chat-capsules', key: 'showSideChatCapsules', tip: 'sideChatCapsulesTip', checked: DEFAULT_SETTINGS.showSideChatCapsules })}
+    ${renderCheckCard({ id: 'setting-timeline', helpId: 'timeline', key: 'showTimeline', tip: 'showTimelineTip', checked: DEFAULT_SETTINGS.showTimeline })}
     <div class="setting-card pv-bubble-card metric-setting" data-setting-card="customBubbleColorEnabled" data-checked="${DEFAULT_SETTINGS.customBubbleColorEnabled}">
       <div class="setting-head">
         <div class="pv-bubble-left">
@@ -1431,8 +1434,6 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         <div class="pv-bubble-reply" data-i18n="bubblePreviewAgent"></div>
       </div>
     </div>
-    ${renderCheckCard({ id: 'setting-side-chat-capsules', helpId: 'side-chat-capsules', key: 'showSideChatCapsules', tip: 'sideChatCapsulesTip', checked: DEFAULT_SETTINGS.showSideChatCapsules })}
-    ${renderCheckCard({ id: 'setting-timeline', helpId: 'timeline', key: 'showTimeline', tip: 'showTimelineTip', checked: DEFAULT_SETTINGS.showTimeline })}
 
     <div class="settings-scope" data-settings-scope="launch" data-i18n="launchSection"></div>
     ${renderCheckCard({ id: 'setting-launch-panel', helpId: 'launch-panel', key: 'launchPanel', tip: 'launchPanelTip', checked: DEFAULT_SETTINGS.launchPanel })}
@@ -1463,9 +1464,8 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         </label>
       </div>
       <label class="pv-launch-col" data-setting-card="launchGreeting"><span class="setting-label" data-i18n="launchGreeting"></span>
-        <input class="pv-launch-text" name="launchGreeting" type="text" maxlength="200" spellcheck="false" autocomplete="off" aria-describedby="setting-launch-greeting-hint" />
+        <textarea class="pv-launch-text" name="launchGreeting" rows="2" maxlength="200" spellcheck="false" autocomplete="off"></textarea>
       </label>
-      <div class="pv-launch-note" id="setting-launch-greeting-hint" data-i18n="launchGreetingHint"></div>
       <div class="pv-launch-mods">
         <label class="setting-check" data-setting-card="launchShowQuota"><input name="launchShowQuota" type="checkbox"${DEFAULT_SETTINGS.launchShowQuota ? ' checked' : ''} /><span data-i18n="launchShowQuota"></span></label>
         <label class="setting-check" data-setting-card="launchShowUsage"><input name="launchShowUsage" type="checkbox"${DEFAULT_SETTINGS.launchShowUsage ? ' checked' : ''} /><span data-i18n="launchShowUsage"></span></label>
@@ -2393,8 +2393,11 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       for (const button of document.querySelectorAll('[data-pet-remove]')) button.hidden = !(prefs.inputPetImages || []).includes(button.dataset.petRemove);
       const launchOptions = document.getElementById('setting-launch-options');
       if (launchOptions) launchOptions.hidden = prefs.launchPanel !== true;
-      const launchGreetingInput = document.querySelector('.settings input[name="launchGreeting"]');
-      if (launchGreetingInput && (forceInputs || document.activeElement !== launchGreetingInput)) launchGreetingInput.value = String(prefs.launchGreeting || '');
+      const launchGreetingInput = document.querySelector('.settings textarea[name="launchGreeting"], .settings input[name="launchGreeting"]');
+      if (launchGreetingInput) {
+        launchGreetingInput.placeholder = settingsLabels.launchGreetingHint || '';
+        if (forceInputs || document.activeElement !== launchGreetingInput) launchGreetingInput.value = String(prefs.launchGreeting || '');
+      }
       const launchNote = document.getElementById('setting-launch-wallpaper-note');
       // The note only appears for an upload error; the Remove button already shows a picture is set.
       if (launchNote) launchNote.hidden = launchNote.dataset.error !== 'true';
@@ -2513,7 +2516,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
           }
         }
     }
-    for (const select of document.querySelectorAll('.settings select[name], .settings input[name]')) {
+    for (const select of document.querySelectorAll('.settings select[name], .settings input[name], .settings textarea[name]')) {
       if (select.type === 'number') {
         select.addEventListener('keydown', event => {
           if (['e', 'E', '+', '-', '.'].includes(event.key)) { event.preventDefault(); return; }

@@ -624,27 +624,68 @@ export function createTimelineRuntime(cssText) {
     }
   };
 
+  let syncTimer = 0;
+  let lastSyncAt = 0;
+  const SYNC_THROTTLE_MS = 150;
+
+  const runScheduledSync = () => {
+    rafId = 0;
+    lastSyncAt = Date.now();
+    sync();
+  };
+
   const scheduleSync = () => {
-    if (!enabled || rafId) return;
-    if (typeof requestAnimationFrame === 'function') {
-      rafId = requestAnimationFrame(() => { rafId = 0; sync(); });
+    if (!enabled || rafId || syncTimer) return;
+    const elapsed = Date.now() - lastSyncAt;
+    const trigger = () => {
+      if (!enabled) return;
+      if (typeof requestAnimationFrame === 'function') {
+        rafId = requestAnimationFrame(runScheduledSync);
+      } else {
+        runScheduledSync();
+      }
+    };
+    if (elapsed >= SYNC_THROTTLE_MS || typeof setTimeout !== 'function') {
+      trigger();
     } else {
-      sync();
+      syncTimer = setTimeout(() => {
+        syncTimer = 0;
+        trigger();
+      }, SYNC_THROTTLE_MS - elapsed);
     }
+  };
+
+  const RELEVANT_SELECTOR = '[data-testid="conversation-view"], [data-testid="user-message"]';
+  const IGNORED_SELECTOR = '[data-agy-timeline], .agy-tl-tip, .agy-turn-color-btn, .agy-color-popover, .agy-color-tip';
+  const isRelevantNode = (node) => {
+    if (!node || node.nodeType !== 1) return false;
+    if (node.matches?.(IGNORED_SELECTOR)) return false;
+    if (node.matches?.(RELEVANT_SELECTOR)) return true;
+    return Boolean(node.querySelector?.(RELEVANT_SELECTOR));
   };
 
   if (typeof MutationObserver === 'function' && document.body) {
     observer = new MutationObserver((mutations) => {
       if (!enabled) return;
       for (const m of mutations) {
-        if (m.target?.closest?.('[data-agy-timeline], .agy-tl-tip')) continue;
-        if (m.type === 'childList' && (m.addedNodes.length || m.removedNodes.length)) {
-          scheduleSync();
-          return;
-        }
+        if (m.target?.closest?.(IGNORED_SELECTOR)) continue;
         if (m.type === 'attributes' && m.attributeName === 'data-agy-turn-color') {
           scheduleSync();
           return;
+        }
+        if (m.type === 'childList') {
+          for (const n of m.addedNodes) {
+            if (isRelevantNode(n)) {
+              scheduleSync();
+              return;
+            }
+          }
+          for (const n of m.removedNodes) {
+            if (isRelevantNode(n)) {
+              scheduleSync();
+              return;
+            }
+          }
         }
       }
     });
@@ -672,8 +713,10 @@ export function createTimelineRuntime(cssText) {
   const dispose = () => {
     if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
     if (posRafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(posRafId);
+    if (syncTimer && typeof clearTimeout === 'function') clearTimeout(syncTimer);
     rafId = 0;
     posRafId = 0;
+    syncTimer = 0;
     observer?.disconnect();
     observer = null;
     resizeObserver?.disconnect();

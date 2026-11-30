@@ -331,40 +331,125 @@ let deckInjector = null;
 let desktopPet = null;
 let petPanelContext = null;
 let petMetadataLookup = null;
+let petLastProjectId = '';
+let petRecentProjectChecked = false;
+const petProjectByConv = new Map();
+
+const sidecarOwnProjectId = (() => {
+  try {
+    const config = JSON.parse(readFileSync(join(homedir(), '.gemini', 'config', 'config.json'), 'utf8').replace(/^\uFEFF/, ''));
+    const id = config.sidecars?.['agy-capsule/agy_capsule']?.projectId;
+    return isProjectId(id) ? id : '';
+  } catch {
+    return '';
+  }
+})();
+
+const isRealProjectId = value => isProjectId(value) && value !== sidecarOwnProjectId;
+
+async function fetchConversationService(method, payload) {
+  const addr = process.env.ANTIGRAVITY_LS_ADDRESS?.trim();
+  const csrf = process.env.ANTIGRAVITY_CSRF_TOKEN?.trim();
+  if (!addr || !csrf) return null;
+  const res = await loopbackFetch(`http://${addr}/product.v1.ConversationService/${method}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Connect-Protocol-Version': '1',
+      'x-antigravity-csrf-token': csrf,
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(4000),
+  });
+  return res.ok ? await res.json() : null;
+}
+
+function extractProjectId(result) {
+  return [
+    result?.metadata?.projectId, result?.metadata?.project_id,
+    result?.projectId, result?.project_id,
+    result?.conversation?.metadata?.projectId, result?.conversation?.projectId,
+    result?.project?.id,
+  ].find(isRealProjectId) || '';
+}
+
+function lookupConversationProject(conversationId) {
+  if (!isConversationId(conversationId) || petProjectByConv.has(conversationId)) return;
+  if (!settingsStore.read().showDesktopPet) return;
+  if (petMetadataLookup && (petMetadataLookup.busy ||
+    (petMetadataLookup.id === conversationId && Date.now() - petMetadataLookup.startedAt < 15_000))) return;
+  const lookup = petMetadataLookup = { id: conversationId, busy: true, startedAt: Date.now() };
+  void (async () => {
+    let project = '';
+    try {
+      const conv = await fetchConversationService('GetConversation', { conversationId });
+      project = extractProjectId(conv);
+    } catch {}
+    if (!project) {
+      try {
+        const meta = await runAgentApi(['get-conversation-metadata', conversationId], { timeout: 5000 });
+        project = extractProjectId(meta);
+      } catch {}
+    }
+    if (project) {
+      if (petProjectByConv.size > 100) petProjectByConv.clear();
+      petProjectByConv.set(conversationId, project);
+      petLastProjectId = project;
+      if (petPanelContext?.conversationId === conversationId && !isRealProjectId(petPanelContext.projectId)) {
+        petPanelContext.projectId = project;
+      }
+      desktopPet?.sync();
+    }
+  })().finally(() => { lookup.busy = false; });
+}
+
+function lookupRecentProject() {
+  if (petRecentProjectChecked || petLastProjectId || !settingsStore.read().showDesktopPet) return;
+  petRecentProjectChecked = true;
+  void fetchConversationService('ListConversations', { pageSize: 10, includeArchived: false }).then(data => {
+    const conversations = Array.isArray(data?.conversations) ? data.conversations : [];
+    for (const conv of conversations) {
+      const project = extractProjectId(conv);
+      if (project) {
+        petLastProjectId = project;
+        desktopPet?.sync();
+        break;
+      }
+    }
+  }).catch(() => {});
+}
 
 function rememberPetPanelContext(conversationId, projectId) {
   const previous = petPanelContext;
   const visibleConversation = isConversationId(conversationId) ? conversationId : '';
-  const directProject = isProjectId(projectId) ? projectId : '';
+  const directProject = isRealProjectId(projectId) ? projectId : '';
+  if (directProject) {
+    petLastProjectId = directProject;
+    if (visibleConversation) petProjectByConv.set(visibleConversation, directProject);
+  }
   petPanelContext = {
     conversationId: visibleConversation,
-    projectId: directProject || (previous?.conversationId === visibleConversation ? previous.projectId : ''),
+    projectId: directProject || (previous?.conversationId === visibleConversation ? previous.projectId : '') ||
+      (visibleConversation ? (petProjectByConv.get(visibleConversation) || '') : ''),
     seenAt: Date.now(),
   };
-  if (directProject || !visibleConversation || petPanelContext.projectId || !settingsStore.read().showDesktopPet) return;
-  if (petMetadataLookup && (petMetadataLookup.busy ||
-    (petMetadataLookup.id === visibleConversation && Date.now() - petMetadataLookup.startedAt < 15_000))) return;
-  const lookup = petMetadataLookup = { id: visibleConversation, busy: true, startedAt: Date.now() };
-  void runAgentApi(['get-conversation-metadata', visibleConversation], { timeout: 5000 }).then(result => {
-    const project = [result?.projectId, result?.project_id, result?.metadata?.projectId,
-      result?.metadata?.project_id, result?.project?.id].find(isProjectId);
-    if (project && petPanelContext?.conversationId === visibleConversation && !petPanelContext.projectId) {
-      petPanelContext.projectId = project;
-    }
-  }).catch(() => {}).finally(() => { lookup.busy = false; });
+  if (visibleConversation && !petPanelContext.projectId) {
+    lookupConversationProject(visibleConversation);
+  }
 }
 
 function getPetContext() {
   const panel = petPanelContext;
   const conversationId = panel && Date.now() - panel.seenAt < 5000
     ? panel.conversationId : lastDeckConvId ?? panel?.conversationId ?? '';
-  let projectId = panel?.projectId || process.env.ANTIGRAVITY_PROJECT_ID;
-  if (!isProjectId(projectId)) {
-    try {
-      const config = JSON.parse(readFileSync(join(homedir(), '.gemini', 'config', 'config.json'), 'utf8').replace(/^\uFEFF/, ''));
-      projectId = config.sidecars?.['agy-capsule/agy_capsule']?.projectId;
-    } catch {}
+  if (isConversationId(conversationId) && !petProjectByConv.has(conversationId)) {
+    lookupConversationProject(conversationId);
   }
+  const panelProject = panel?.conversationId === conversationId && isRealProjectId(panel.projectId) ? panel.projectId : '';
+  const convProject = isConversationId(conversationId) ? (petProjectByConv.get(conversationId) || '') : '';
+  const envProject = isRealProjectId(process.env.ANTIGRAVITY_PROJECT_ID) ? process.env.ANTIGRAVITY_PROJECT_ID : '';
+  const projectId = panelProject || convProject || petLastProjectId || envProject || '';
+  if (!projectId) lookupRecentProject();
   return { conversationId, projectId };
 }
 export async function startPanel(loadSdk = () => import('sidecar_sdk'), env = process.env, notices = cdpNotice) {
@@ -435,7 +520,16 @@ if (isMain && (process.env.ANTIGRAVITY_LS_ADDRESS || process.env.ANTIGRAVITY_SID
         const path = resolveConversationDb(id, false);
         return path ? conversationCache.read(path, true) : cloudTelemetryStore.read(id, true);
       },
-      newConversation: (message, projectId) => runAgentApi(['new-conversation', '--', message], { projectId, timeout: 15_000 }),
+      newConversation: async (message, projectId) => {
+        try {
+          const created = await fetchConversationService('CreateConversation', {
+            ...(projectId ? { projectId } : {}),
+            prompt: [{ text: message }],
+          });
+          if (created) return created;
+        } catch {}
+        return runAgentApi(['new-conversation', '--', message], { projectId, timeout: 15_000 });
+      },
       openConversation: injector.openConversation,
       disable: () => settingsStore.update({ showDesktopPet: false }),
     });
