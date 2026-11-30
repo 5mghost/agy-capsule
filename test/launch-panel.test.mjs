@@ -93,3 +93,19 @@ test('runtime bundle carries the launch panel', () => {
   assert.ok(code.includes('applyLaunchPanel'));
   assert.doesNotThrow(() => new Function(code));
 });
+
+test('model share splits week, month and all time and keeps colours per model', () => {
+  const m = (name, tokens) => ({ name, requests: 1, uncached: tokens, cacheRead: 0, cacheWrite: 0, output: 0 });
+  const usage = { days: [
+    { date: '2026-10-02', models: [m('Claude Opus 4.5 (Thinking)', 900)] },
+    { date: '2026-11-03', models: [m('Gemini 3 Pro (High)', 300), m('Gemini 3 Flash', 100)] },
+    { date: '2026-11-30', models: [m('Gemini 3 Pro (Low)', 60), m('Claude Opus 4.5 (Thinking)', 40), m('A', 1), m('B', 1), m('C', 1)] },
+  ] };
+  const view = buildLaunchView({ prefs: { ...DEFAULT_SETTINGS, language: 'en' }, usage, presentation, now: NOW });
+  assert.deepEqual(view.models.week.map(r => [r.name, r.pct]), [['Gemini 3 Pro', '58%'], ['Claude Opus 4.5', '39%'], ['A', '1%'], ['B', '1%'], ['Other', '1%']]);
+  assert.deepEqual(view.models.month.map(r => r.name).slice(0, 3), ['Gemini 3 Pro', 'Gemini 3 Flash', 'Claude Opus 4.5']);
+  assert.equal(view.models.all[0].name, 'Claude Opus 4.5');
+  const pro = period => view.models[period].find(r => r.name === 'Gemini 3 Pro');
+  assert.deepEqual([pro('week').tone, pro('week').shade], [pro('all').tone, pro('all').shade]);
+  assert.equal(buildLaunchView({ prefs: { ...DEFAULT_SETTINGS, launchShowModels: false }, usage, presentation, now: NOW }).models, null);
+});

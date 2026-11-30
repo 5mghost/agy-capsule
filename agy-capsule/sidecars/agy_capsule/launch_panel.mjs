@@ -98,6 +98,45 @@ export function launchGreeting(template = '', now = new Date(), language = 'en')
 const poolTone = name => (/gemini/i.test(name) ? 'gem' : /claude/i.test(name) ? 'cla' : 'oth');
 const ACCENTS = { blue: '#3b82f6', green: '#22c55e', amber: '#f59e0b', rose: '#ef4444', violet: '#a855f7', teal: '#14b8a6' };
 const HEAT_WEEKS = 53;
+const SHARE_SLOTS = 4;
+
+// Token share by model family for this week, this month and all time. Colours follow the family's
+// all-time rank inside its own vendor, so a model keeps its colour when the period changes.
+export function modelShares(usage, today, view, formatTokens, otherLabel = 'Other') {
+  const weekStart = (() => { const d = new Date(today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); })();
+  const month = today.slice(0, 7);
+  const sums = { week: new Map(), month: new Map(), all: new Map() };
+  const names = new Map();
+  const tokensOf = m => (m.uncached || 0) + (m.cacheRead || 0) + (m.cacheWrite || 0) + (m.output || 0);
+  for (const day of usage?.days || []) {
+    if (day.date > today) continue;
+    for (const model of day.models || []) {
+      const parsed = view.splitModelName(model.name);
+      const key = parsed.key || 'unknown';
+      if (!names.has(key) || (parsed.isDisplay && !names.get(key).isDisplay)) names.set(key, { name: parsed.family || otherLabel, isDisplay: parsed.isDisplay });
+      const tokens = tokensOf(model);
+      const add = map => map.set(key, (map.get(key) || 0) + tokens);
+      add(sums.all);
+      if (day.date.slice(0, 7) === month) add(sums.month);
+      if (day.date >= weekStart) add(sums.week);
+    }
+  }
+  const shade = new Map(), seen = { gem: 0, cla: 0, oth: 0 };
+  for (const [key] of [...sums.all].sort((a, b) => b[1] - a[1])) {
+    const tone = poolTone(names.get(key)?.name || key);
+    shade.set(key, [tone, Math.min(2, seen[tone]++)]);
+  }
+  const shape = map => {
+    const total = [...map.values()].reduce((a, b) => a + b, 0);
+    if (!total) return [];
+    const ranked = [...map].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const rows = ranked.slice(0, SHARE_SLOTS).map(([key, v]) => ({ name: names.get(key)?.name || key, tone: shade.get(key)[0], shade: shade.get(key)[1], tokens: formatTokens(v), share: v / total }));
+    const rest = ranked.slice(SHARE_SLOTS).reduce((a, [, v]) => a + v, 0);
+    if (rest > 0) rows.push({ name: otherLabel, tone: 'rest', shade: 0, tokens: formatTokens(rest), share: rest / total });
+    return rows.map(row => ({ ...row, pct: row.share >= 0.1 ? Math.round(row.share * 100) + '%' : (Math.round(row.share * 1000) / 10) + '%', share: Math.round(row.share * 1000) / 10 }));
+  };
+  return { week: shape(sums.week), month: shape(sums.month), all: shape(sums.all) };
+}
 
 // Everything the page shows, already worded and rounded. Missing sources leave their block out.
 export function buildLaunchView({ prefs = {}, quotaGroups = [], usage = null, wallpaperKey = '', presentation, now = Date.now() }) {
@@ -121,9 +160,9 @@ export function buildLaunchView({ prefs = {}, quotaGroups = [], usage = null, wa
       }),
     };
   }).filter(pool => pool.rows.length);
-  const wantUsage = prefs.launchShowUsage !== false, wantHeat = prefs.launchShowHeatmap !== false;
-  let totals = null, heat = null;
-  if (usage && (wantUsage || wantHeat)) {
+  const wantUsage = prefs.launchShowUsage !== false, wantHeat = prefs.launchShowHeatmap !== false, wantModels = prefs.launchShowModels !== false;
+  let totals = null, heat = null, models = null;
+  if (usage && (wantUsage || wantHeat || wantModels)) {
     const view = createUsagePresentation(presentation.formatTokens, presentation.escapeHtml);
     const today = view.localDay(now);
     if (wantUsage) {
@@ -133,6 +172,7 @@ export function buildLaunchView({ prefs = {}, quotaGroups = [], usage = null, wa
       totals = { today: presentation.formatTokens(sums.today), week: presentation.formatTokens(sums.week),
         cache: input > 0 ? (Math.round(week.cacheRead / input * 1000) / 10).toFixed(1) + '%' : '—' };
     }
+    if (wantModels) models = modelShares(usage, today, view, presentation.formatTokens, label('lpOtherModels'));
     if (wantHeat) {
       const columns = view.activityView(usage, { today, weeks: HEAT_WEEKS }).columns;
       heat = columns.map(column => column.cells.map(cell => (cell.future ? null
@@ -147,9 +187,9 @@ export function buildLaunchView({ prefs = {}, quotaGroups = [], usage = null, wa
     width, height: Number(prefs.launchPanelHeight) || 0, imageWidth: Number(prefs.launchImageWidth) || 40, focusY: Number.isFinite(prefs.launchFocusY) ? prefs.launchFocusY : 20,
     accent: ACCENTS[prefs.themeColor] || ACCENTS.blue,
     wallpaperKey,
-    labels: { today: label('lpToday'), week: label('lpWeek'), cache: label('lpCache'), weeks: label('lpWeeks'), active: label('lpActive'),
+    labels: { models: label('lpModels'), week: label('lpWeek'), periods: { week: label('lpPeriodWeek'), month: label('lpPeriodMonth'), all: label('lpPeriodAll') }, noUsage: label('lpNoUsage'), today: label('lpToday'), week: label('lpWeek'), cache: label('lpCache'), weeks: label('lpWeeks'), active: label('lpActive'),
       ahead: label('lpPaceAhead'), behind: label('lpPaceBehind') },
-    pools, totals, heat,
+    pools, totals, heat, models,
   };
 }
 
@@ -190,6 +230,19 @@ export const LAUNCH_PANEL_CSS = `
 .hm-cap{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .urow{display:inline-flex;gap:14px;white-space:nowrap}
 .urow b{font-weight:500;font-variant-numeric:tabular-nums;margin-left:5px;color:var(--lp-fg)}
+.ms{display:flex;flex-direction:column;gap:9px}
+.ms-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.seg{display:inline-flex;padding:2px;border-radius:999px;border:1px solid var(--lp-line);background:color-mix(in srgb,var(--lp-bg) 55%,transparent)}
+.seg button{all:unset;cursor:pointer;font-size:11px;line-height:1;padding:4px 10px;border-radius:999px;color:var(--lp-muted)}
+.seg button[aria-pressed="true"]{background:var(--lp-bg);color:var(--lp-fg);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--lp-line)}
+.seg button:focus-visible{outline:2px solid var(--lp-acc);outline-offset:1px}
+.ms-bar{display:flex;gap:2px;height:6px;border-radius:4px;overflow:hidden;background:var(--lp-track)}
+.ms-bar i{display:block;height:100%}
+.ms-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 28px}
+.ms-legend span{display:flex;align-items:center;gap:6px;min-width:0}
+.ms-legend em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.ms-legend b{font-weight:500;font-variant-numeric:tabular-nums}
+.ms-empty{color:var(--lp-muted)}
 .grid{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:3px}
 .grid i{display:block;aspect-ratio:1;border-radius:max(2.5px,18%)}
 `;
@@ -198,7 +251,7 @@ export const LAUNCH_PANEL_CSS = `
 export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
   let view = null, sig = '', wallpaper = { key: '', url: '' };
   let host = null, scope = null, restorePosition = null, rendered = '', footers = [], resize = null;
-  let pageObserver = null, checkQueued = false, hiddenNative = [];
+  let pageObserver = null, checkQueued = false, hiddenNative = [], modelPeriod = 'week';
   const tints = new Map();
   let analyzing = '';
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -335,6 +388,20 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
       }
       html += `</div>`;
     }
+    if (v.models) {
+      const toneBase = { gem: dark ? [127, 168, 245] : [79, 134, 232], cla: dark ? [227, 156, 92] : [208, 132, 63], oth: dark ? [92, 192, 154] : [58, 166, 124] };
+      const colorOf = row => row.tone === 'rest' ? (dark ? 'rgba(255,255,255,.22)' : 'rgba(40,30,80,.18)') : rgb(mix(toneBase[row.tone] || toneBase.oth, bg, row.shade * 0.32));
+      const rows = v.models[modelPeriod] || [];
+      html += `<div class="ms"><div class="ms-h"><span class="cap">${esc(v.labels.models)}</span><span class="seg" role="group" aria-label="${esc(v.labels.models)}">`;
+      for (const period of ['week', 'month', 'all']) html += `<button type="button" data-period="${period}" aria-pressed="${period === modelPeriod}">${esc(v.labels.periods[period])}</button>`;
+      html += `</span></div>`;
+      if (rows.length) {
+        html += `<div class="ms-bar">${rows.map(row => `<i title="${esc(row.name)} · ${esc(row.tokens)}" style="flex:${Math.max(row.share, 0.6)};background:${colorOf(row)}"></i>`).join('')}</div><div class="ms-legend">`;
+        html += rows.map(row => `<span class="cap" title="${esc(row.tokens)}"><span class="dot" style="background:${colorOf(row)};margin:0"></span><em>${esc(row.name)}</em><b>${esc(row.pct)}</b></span>`).join('');
+        html += `</div>`;
+      } else html += `<div class="cap ms-empty">${esc(v.labels.noUsage)}</div>`;
+      html += `</div>`;
+    }
     const usageRow = v.totals ? `<span class="urow cap"><span>${esc(v.labels.today)}<b>${esc(v.totals.today)}</b></span><span>${esc(v.labels.week)}<b>${esc(v.totals.week)}</b></span><span>${esc(v.labels.cache)}<b>${esc(v.totals.cache)}</b></span></span>` : '';
     if (v.heat?.length) {
       // Week count follows the width, so the grid always spans the same width as the rows above.
@@ -365,6 +432,12 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
       host = document.createElement('div');
       host.setAttribute('data-agy-launch-panel', '');
       host.attachShadow({ mode: 'open' });
+      host.shadowRoot.addEventListener('click', event => {
+        const button = event.target.closest?.('.seg button[data-period]');
+        if (!button || button.dataset.period === modelPeriod) return;
+        modelPeriod = button.dataset.period;
+        render();
+      });
       scope.appendChild(host);
       rendered = '';
       resize?.disconnect();
@@ -384,7 +457,7 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
     const minute = new Date().toDateString() + new Date().getHours() + ':' + new Date().getMinutes();
     // A chosen height is a minimum: content never gets cut, and the card stays inside the free space.
     const minHeight = view.height ? Math.max(0, Math.min(view.height, free - 32)) : 0;
-    const key = [minHeight, sig, wallpaper.key, tints.get(wallpaper.key) ? 1 : 0, width, layout, dark, bg.join(), minute].join('|');
+    const key = [modelPeriod, minHeight, sig, wallpaper.key, tints.get(wallpaper.key) ? 1 : 0, width, layout, dark, bg.join(), minute].join('|');
     if (key !== rendered) {
       host.shadowRoot.innerHTML = markup(view, layout, dark, bg, minHeight);
       // A card taller than its content gives the spare height to the heatmap: fewer weeks, larger

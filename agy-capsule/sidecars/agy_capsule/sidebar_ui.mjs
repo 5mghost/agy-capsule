@@ -1469,6 +1469,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         <label class="setting-check" data-setting-card="launchShowQuota"><input name="launchShowQuota" type="checkbox"${DEFAULT_SETTINGS.launchShowQuota ? ' checked' : ''} /><span data-i18n="launchShowQuota"></span></label>
         <label class="setting-check" data-setting-card="launchShowUsage"><input name="launchShowUsage" type="checkbox"${DEFAULT_SETTINGS.launchShowUsage ? ' checked' : ''} /><span data-i18n="launchShowUsage"></span></label>
         <label class="setting-check" data-setting-card="launchShowHeatmap"><input name="launchShowHeatmap" type="checkbox"${DEFAULT_SETTINGS.launchShowHeatmap ? ' checked' : ''} /><span data-i18n="launchShowHeatmap"></span></label>
+        <label class="setting-check" data-setting-card="launchShowModels"><input name="launchShowModels" type="checkbox"${DEFAULT_SETTINGS.launchShowModels ? ' checked' : ''} /><span data-i18n="launchShowModels"></span></label>
       </div>
     </div>
   </section>

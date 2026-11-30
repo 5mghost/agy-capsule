@@ -267,7 +267,7 @@ function refreshLaunchUsage() {
 async function readLaunchPanel() {
   const prefs = settingsStore.read();
   if (prefs.launchPanel !== true) return null;
-  if (prefs.launchShowUsage !== false || prefs.launchShowHeatmap !== false) refreshLaunchUsage();
+  if (prefs.launchShowUsage !== false || prefs.launchShowHeatmap !== false || prefs.launchShowModels !== false) refreshLaunchUsage();
   const quota = prefs.launchShowQuota === false ? NO_QUOTA : await fetchQuota();
   const wallpaper = prefs.launchWallpaper === 'custom' ? wallpaperStore.read() : null;
   const view = buildLaunchView({ prefs, quotaGroups: quota.quotaGroups, usage: launchUsage.data,
