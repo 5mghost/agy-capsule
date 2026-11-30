@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createUsagePresentation } from './usage_ui.mjs';
+import { createMotionThemes } from './motion_themes.mjs';
 
 export const WALLPAPER_MAX_BYTES = 6 * 1024 * 1024;
 const WALLPAPER_TYPES = [
@@ -100,8 +101,8 @@ const ACCENTS = { blue: '#3b82f6', green: '#22c55e', amber: '#f59e0b', rose: '#e
 const HEAT_WEEKS = 53;
 const SHARE_SLOTS = 4;
 
-// Token share by model family for this week, this month and all time. Colours follow the family's
-// all-time rank inside its own vendor, so a model keeps its colour when the period changes.
+// Token share by model family for this week, this month and all time. Each model uses the same dot
+// colour as in the model picker; models that share one are told apart by lighter shades, in all-time order.
 export function modelShares(usage, today, view, formatTokens, otherLabel = 'Other') {
   const weekStart = (() => { const d = new Date(today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); })();
   const month = today.slice(0, 7);
@@ -121,18 +122,20 @@ export function modelShares(usage, today, view, formatTokens, otherLabel = 'Othe
       if (day.date >= weekStart) add(sums.week);
     }
   }
-  const shade = new Map(), seen = { gem: 0, cla: 0, oth: 0 };
+  const themes = createMotionThemes();
+  const shade = new Map(), seen = new Map();
   for (const [key] of [...sums.all].sort((a, b) => b[1] - a[1])) {
-    const tone = poolTone(names.get(key)?.name || key);
-    shade.set(key, [tone, Math.min(2, seen[tone]++)]);
+    const color = themes.dotColorFor(names.get(key)?.name || key);
+    shade.set(key, [color, Math.min(2, seen.get(color) || 0)]);
+    seen.set(color, (seen.get(color) || 0) + 1);
   }
   const shape = map => {
     const total = [...map.values()].reduce((a, b) => a + b, 0);
     if (!total) return [];
     const ranked = [...map].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-    const rows = ranked.slice(0, SHARE_SLOTS).map(([key, v]) => ({ name: names.get(key)?.name || key, tone: shade.get(key)[0], shade: shade.get(key)[1], tokens: formatTokens(v), share: v / total }));
+    const rows = ranked.slice(0, SHARE_SLOTS).map(([key, v]) => ({ name: names.get(key)?.name || key, color: shade.get(key)[0], shade: shade.get(key)[1], tokens: formatTokens(v), share: v / total }));
     const rest = ranked.slice(SHARE_SLOTS).reduce((a, [, v]) => a + v, 0);
-    if (rest > 0) rows.push({ name: otherLabel, tone: 'rest', shade: 0, tokens: formatTokens(rest), share: rest / total });
+    if (rest > 0) rows.push({ name: otherLabel, color: '', shade: 0, tokens: formatTokens(rest), share: rest / total });
     return rows.map(row => ({ ...row, pct: row.share >= 0.1 ? Math.round(row.share * 100) + '%' : (Math.round(row.share * 1000) / 10) + '%', share: Math.round(row.share * 1000) / 10 }));
   };
   return { week: shape(sums.week), month: shape(sums.month), all: shape(sums.all) };
@@ -389,8 +392,7 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
       html += `</div>`;
     }
     if (v.models) {
-      const toneBase = { gem: dark ? [127, 168, 245] : [79, 134, 232], cla: dark ? [227, 156, 92] : [208, 132, 63], oth: dark ? [92, 192, 154] : [58, 166, 124] };
-      const colorOf = row => row.tone === 'rest' ? (dark ? 'rgba(255,255,255,.22)' : 'rgba(40,30,80,.18)') : rgb(mix(toneBase[row.tone] || toneBase.oth, bg, row.shade * 0.32));
+      const colorOf = row => !row.color ? (dark ? 'rgba(255,255,255,.22)' : 'rgba(40,30,80,.18)') : rgb(mix(hexRgb(row.color), bg, row.shade * 0.32));
       const rows = v.models[modelPeriod] || [];
       html += `<div class="ms"><div class="ms-h"><span class="cap">${esc(v.labels.models)}</span><span class="seg" role="group" aria-label="${esc(v.labels.models)}">`;
       for (const period of ['week', 'month', 'all']) html += `<button type="button" data-period="${period}" aria-pressed="${period === modelPeriod}">${esc(v.labels.periods[period])}</button>`;

@@ -106,6 +106,7 @@ test('model share splits week, month and all time and keeps colours per model', 
   assert.deepEqual(view.models.month.map(r => r.name).slice(0, 3), ['Gemini 3 Pro', 'Gemini 3 Flash', 'Claude Opus 4.5']);
   assert.equal(view.models.all[0].name, 'Claude Opus 4.5');
   const pro = period => view.models[period].find(r => r.name === 'Gemini 3 Pro');
-  assert.deepEqual([pro('week').tone, pro('week').shade], [pro('all').tone, pro('all').shade]);
+  assert.deepEqual([pro('week').color, pro('week').shade], [pro('all').color, pro('all').shade]);
+  assert.match(pro('week').color, /^#[0-9a-f]{6}$/i, 'uses the model picker dot colour');
   assert.equal(buildLaunchView({ prefs: { ...DEFAULT_SETTINGS, launchShowModels: false }, usage, presentation, now: NOW }).models, null);
 });
