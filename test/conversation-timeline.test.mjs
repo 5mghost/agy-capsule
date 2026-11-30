@@ -135,9 +135,9 @@ test('timeline observer ignores streaming assistant nodes and syncs on user-mess
     assert.equal(rafQueue.length, 0);
     assert.equal(queryCount, 0);
 
-    // Bubble color attribute update should trigger sync.
+    // Manual bubble mark attribute update should trigger sync.
     moCallback([
-      { type: 'attributes', attributeName: 'data-agy-turn-color', target: makeEl('turn-wrap'), addedNodes: [], removedNodes: [] },
+      { type: 'attributes', attributeName: 'data-agy-turn-mark', target: makeEl('turn-wrap'), addedNodes: [], removedNodes: [] },
     ]);
     assert.equal(rafQueue.length, 1);
     rafQueue.shift()();

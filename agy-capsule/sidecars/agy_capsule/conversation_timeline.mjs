@@ -429,7 +429,7 @@ export function createTimelineRuntime(cssText) {
       const userMsg = userMsgs[i];
       const turnWrap = userMsg.parentElement || userMsg;
       const turnKey = readTurnKey(turnWrap, i);
-      const accent = turnWrap.style?.getPropertyValue('--agy-turn-accent')?.trim() || '';
+      const accent = turnWrap.getAttribute?.('data-agy-turn-mark')?.trim() || '';
       domNodes.push({ userMsg, turnWrap, turnKey, accent });
     }
 
@@ -469,7 +469,7 @@ export function createTimelineRuntime(cssText) {
           index: i,
           userMsg: dom?.userMsg || null,
           turnKey: String(t.idx),
-          accent: dom?.accent || '',
+          accent: dom ? dom.accent : (t.accent || ''),
           createdAtMs,
           summary,
         };
@@ -656,7 +656,7 @@ export function createTimelineRuntime(cssText) {
   };
 
   const RELEVANT_SELECTOR = '[data-testid="conversation-view"], [data-testid="user-message"]';
-  const IGNORED_SELECTOR = '[data-agy-timeline], .agy-tl-tip, .agy-turn-color-btn, .agy-color-popover, .agy-color-tip';
+  const IGNORED_SELECTOR = '[data-agy-timeline], .agy-tl-tip, .agy-turn-color-btn, .agy-turn-color-pop, .agy-turn-pill-tip';
   const isRelevantNode = (node) => {
     if (!node || node.nodeType !== 1) return false;
     if (node.matches?.(IGNORED_SELECTOR)) return false;
@@ -669,7 +669,7 @@ export function createTimelineRuntime(cssText) {
       if (!enabled) return;
       for (const m of mutations) {
         if (m.target?.closest?.(IGNORED_SELECTOR)) continue;
-        if (m.type === 'attributes' && m.attributeName === 'data-agy-turn-color') {
+        if (m.type === 'attributes' && m.attributeName === 'data-agy-turn-mark') {
           scheduleSync();
           return;
         }
@@ -693,7 +693,7 @@ export function createTimelineRuntime(cssText) {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['data-agy-turn-color'],
+      attributeFilter: ['data-agy-turn-mark'],
     });
   }
 

@@ -72,17 +72,17 @@ export const BUBBLE_COLOR_CSS = `
   gap: 6px;
   padding: 6px 8px;
   border-radius: 10px;
-  background: var(--vscode-editorWidget-background, rgba(28, 28, 32, 0.94));
-  color: var(--vscode-editorWidget-foreground, #e5e7eb);
-  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  background: var(--popover, var(--card, var(--vscode-editorWidget-background, rgba(28, 28, 32, 0.94))));
+  color: var(--popover-foreground, var(--foreground, var(--vscode-editorWidget-foreground, #e5e7eb)));
+  border: 1px solid var(--border, color-mix(in srgb, currentColor 14%, transparent));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
   backdrop-filter: blur(10px);
 }
 .agy-turn-swatch {
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  border: 1.5px solid color-mix(in srgb, currentColor 18%, transparent);
   padding: 0;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
@@ -342,8 +342,16 @@ export function createBubbleColorRuntime(presets, cssText) {
         if (!turnWrap) { idx++; continue; }
         const turnKey = readTurnKey(turnWrap, idx++);
         const overrideId = convMap.get(turnKey) || '';
+        const overridePreset = overrideId ? presetMap.get(overrideId) : null;
         const effectiveId = overrideId || (defaultColor !== 'none' ? defaultColor : '');
         const preset = effectiveId ? presetMap.get(effectiveId) : null;
+        if (overridePreset) {
+          if (turnWrap.getAttribute('data-agy-turn-mark') !== overridePreset.hex) {
+            turnWrap.setAttribute('data-agy-turn-mark', overridePreset.hex);
+          }
+        } else if (turnWrap.hasAttribute('data-agy-turn-mark')) {
+          turnWrap.removeAttribute('data-agy-turn-mark');
+        }
         if (preset) {
           if (turnWrap.getAttribute('data-agy-turn-color') !== preset.id) {
             turnWrap.setAttribute('data-agy-turn-color', preset.id);
@@ -434,7 +442,7 @@ export function createBubbleColorRuntime(presets, cssText) {
   };
 
   const RELEVANT_SELECTOR = '[data-testid="conversation-view"], [data-testid="user-message"], [data-testid="user-message-actions"]';
-  const SELF_SELECTOR = '.agy-turn-color-btn, .agy-color-popover, .agy-color-tip';
+  const SELF_SELECTOR = '.agy-turn-color-btn, .agy-turn-color-pop, .agy-turn-pill-tip';
   const isRelevantNode = (node) => {
     if (!node || node.nodeType !== 1) return false;
     if (node.matches?.(SELF_SELECTOR)) return false;
@@ -504,8 +512,9 @@ export function createBubbleColorRuntime(presets, cssText) {
       document.removeEventListener?.('click', onDocClick, true);
       document.removeEventListener?.('keydown', onDocKey, true);
       for (const btn of document.querySelectorAll?.('.agy-turn-color-btn') || []) btn.remove();
-      for (const el of document.querySelectorAll?.('[data-agy-turn-color]') || []) {
+      for (const el of document.querySelectorAll?.('[data-agy-turn-color], [data-agy-turn-mark]') || []) {
         el.removeAttribute('data-agy-turn-color');
+        el.removeAttribute('data-agy-turn-mark');
         el.style.removeProperty('--agy-turn-accent');
       }
       styleEl?.remove();

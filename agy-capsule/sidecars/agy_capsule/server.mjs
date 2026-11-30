@@ -244,7 +244,13 @@ function readTimeline(convId) {
   const accentHex = THEME_HEX[prefs.themeColor] || '#3b82f6';
   if (prefs.showTimeline === false) return { enabled: false, accentHex, turns: [] };
   const dbPath = convId ? resolveConversationDb(convId, false) : null;
-  const turns = dbPath ? (timelineCache.read(dbPath, false) || []) : [];
+  const rawTurns = dbPath ? (timelineCache.read(dbPath, false) || []) : [];
+  const colorMap = convId ? bubbleColorStore.readConversation(convId) : {};
+  const turns = rawTurns.map(t => {
+    const colorId = colorMap[String(t.idx)];
+    const accent = colorId ? (THEME_HEX[colorId] || '') : '';
+    return accent ? { ...t, accent } : t;
+  });
   return { enabled: true, accentHex, turns };
 }
 
