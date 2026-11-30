@@ -85,6 +85,12 @@ An optional section at the bottom of the sidebar’s Statistics page.
 
 ☑ **Usage by model**: Stacked bars that split usage by model family, by Day (14 days a page), Week (12 weeks) or Month (12 months); ‹ › page back to earlier periods. Below the bars, each model family on the page is listed with its tokens and share; effort-tier suffixes are grouped under their model family by default, and pointing at a model shows its four-part token breakdown plus per-tier usage.
 
+## Launch panel
+
+Desktop App only; the IDE edition (`agy-capsule-ide`) does not support it. Off by default; turn it on under Settings → Launch panel in the sidebar.
+
+On the New Conversation page, a card above the input box shows a greeting, the 5-hour and weekly quota left in each pool, today's and this week's usage with this week's cache share, and the last year of token activity. The mark on each quota bar is where an even pace would leave you: a gap inside the coloured bar means you are using quota more slowly than that, a line past its end means faster. You can upload a wallpaper (PNG, JPEG, WebP or GIF up to 6 MB) and the card takes its colours from it; choose image left, image on top, or automatic by width. The greeting is yours to write: separate several with `|` to rotate daily, and use `{period}`, `{weekday}` or `{date}`. The card hides itself when the window is too short.
+
 ## Language and appearance
 
 ☑ **Settings language**: English, Simplified Chinese, Traditional Chinese. The language of the settings page.

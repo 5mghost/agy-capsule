@@ -10,6 +10,7 @@ import { AGENT_ENTRY_CSS, readAgentState, renderAgentEntry } from './agent_entry
 import { createMotionThemes, motionThemes } from './motion_themes.mjs';
 import { EFFORT_BAR_CSS, effortEffects, mountEffortBar, mountOrchestratorSwitch } from './effort_bar.mjs';
 import { BUBBLE_COLOR_CSS, BUBBLE_COLOR_PRESETS, createBubbleColorRuntime } from './bubble_colors.mjs';
+import { LAUNCH_PANEL_CSS, createLaunchPanelRuntime } from './launch_panel.mjs';
 import { createUpstreamEffort } from './effort_upstream.mjs';
 import { readCloudTrajectory } from './cloud_telemetry.mjs';
 import { createPresentation, getPresentationScript } from './ui.mjs';
@@ -430,7 +431,7 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
         #deck-metrics-strip[data-context-tone="warning"] [data-k="pillCtx"] { color: #d4940a !important; }
         #deck-metrics-strip[data-context-tone="error"] [data-k="pillCtx"] { color: #e06c75 !important; }
         #deck-metrics-strip .dk-pill-cache { flex: none; font-variant-numeric: tabular-nums; }
-        #deck-metrics-strip .dk-pill-cache::before { content: '·'; margin-inline-end: 4px; }
+        #deck-metrics-strip .dk-pill-cache::before { content: '·'; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin-inline-end: 5px; }
         #deck-metrics-strip .dk-pill-cache[hidden],
         #deck-metrics-strip.dk-hide-cache-hit .dk-pill-cache { display: none; }
         #deck-metrics-strip .dk-speed { padding-left: 2px; font-variant-numeric: tabular-nums; }
@@ -1181,11 +1182,6 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
   presentation.renderGeneration(ctxPop, d.generation, labels, d.prefs, { avgTps: d.avgTps, tpsStdDev: d.tpsStdDev, measuredRequests: d.measuredSpeedRequests });
   presentation.renderTurnMetrics(root, d.turnMetrics, labels, d.prefs);
   presentation.renderConversationUsage(ctxPop, d.conversationUsage, labels, d.prefs);
-  const usedFracEl = root.querySelector('[data-k="usedFrac"]');
-  if (usedFracEl) {
-    const fracText = presentation.compactionPrefix(d.compactionCount, labels, d.prefs) + d.usedFrac;
-    if (usedFracEl.textContent !== fracText) usedFracEl.textContent = fracText;
-  }
   // A child can execute again without changing either the URL or transcript.
   // Activity and the last completed request's speed are independent signals.
   const turnKey = location.pathname + ':' + ((childAnchor && !sideFooter ? d.turnSpeed?.executionId : d.turnSpeed?.userStepIndex) ?? 'none');
@@ -1226,7 +1222,7 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
   setK('pillCtx', childTurnOnly ? labels.turnLabel : d.pillCtx);
   setK('pillCacheHitPct', d.valCacheHit);
   setK('usedPctText', d.pillCtx);
-  setK('usedFrac', d.usedFrac);
+  setK('usedFrac', presentation.compactionPrefix(d.compactionCount, labels, d.prefs) + d.usedFrac);
   setK('valCacheHit', d.valCacheHit);
   setK('valCacheHitK', d.valCacheHitK || '');
   setK('valTurn0K', d.valTurn0K);
@@ -1835,6 +1831,7 @@ function installRuntime(owner, hash) {
   let nextQuotaRead = 0, readingQuota = false;
   let disposed = false;
   const bubbleColors = createBubbleColorRuntime(BUBBLE_COLOR_PRESETS, BUBBLE_COLOR_CSS);
+  const launchPanel = createLaunchPanelRuntime(LAUNCH_PANEL_CSS);
   const children = new Map();
   const childHosts = new Map();
   const removeMain = (footer, entry) => {
@@ -1961,6 +1958,7 @@ function installRuntime(owner, hash) {
     }
     const sideIds = [...anchors].filter(([el]) => el.matches('[data-testid="side-question-tab-composer"]')).map(([, id]) => id);
     if (render) bubbleColors.sync();
+    if (render) { try { launchPanel.sync(detected); } catch {} }
     return { primaryEntry, panes: [...mainHosts.values()], ids, sideIds, hasKnownChildAnchor: [...anchors.keys()].some(el => el.matches('[data-testid="subagent-tab-composer"], [data-testid="side-question-tab-composer"]')) };
   };
   const readPaneMeta = entry => {
@@ -2007,6 +2005,7 @@ function installRuntime(owner, hash) {
         modelFamilies: primaryMeta.modelFamilies,
         effortSync,
         bubbleColorSync,
+        launch: launchPanel.state(),
         contextEstimate: primaryMeta.contextEstimate,
         ...(opts?.includeQuota && { quotaSnapshot: quotas.read() }),
         conversationId: primaryEntry?.conversationId || '',
@@ -2031,6 +2030,16 @@ function installRuntime(owner, hash) {
       if (caller !== owner || disposed) return false;
       try { bubbleColors.applyServerColors(convId, colorObj, defaultColor); } catch {}
       return true;
+    },
+    applyLaunchPanel(view, sig, caller) {
+      if (caller < owner) return 'superseded';
+      if (caller !== owner || disposed) return false;
+      try { return launchPanel.apply(view, sig); } catch { return false; }
+    },
+    applyLaunchWallpaper(key, url, caller) {
+      if (caller < owner) return 'superseded';
+      if (caller !== owner || disposed) return false;
+      try { return launchPanel.applyWallpaper(key, url); } catch { return false; }
     },
     readCloudTelemetry(caller, path, convId) {
       if (caller < owner) return 'superseded';
@@ -2069,6 +2078,7 @@ function installRuntime(owner, hash) {
       disposed = true;
       clearInterval(timer);
       bubbleColors.dispose();
+      launchPanel.dispose();
       for (const [footer, entry] of [...mainHosts]) removeMain(footer, entry);
       for (const [anchor, entry] of [...childHosts]) removeChild(anchor, entry);
       if (globalThis.__agyCapsuleDeck === api) {
@@ -2083,8 +2093,8 @@ function installRuntime(owner, hash) {
 }
 
 export function buildRuntimeBundle(owner = INSTANCE_TS, readBilling) {
-  const functions = [toView, findMainFooters, findFooterLeft, conversationIdOf, readCompactionEstimate, findSubagentAnchors, resolveInheritedLabel, readPickerState, readAgentState, renderAgentEntry, createMotionThemes, motionThemes, createUpstreamEffort, effortEffects, mountEffortBar, mountOrchestratorSwitch, createBubbleColorRuntime, syncModelPicker, readCloudTrajectory, createQuotaSnapshot, readComposerQuota, pageMount, installRuntime].map(fn => fn.toString()).join('\n');
-  const effortBar = `const EFFORT_BAR_CSS=${JSON.stringify(EFFORT_BAR_CSS)};const AGENT_ENTRY_CSS=${JSON.stringify(AGENT_ENTRY_CSS)};const BUBBLE_COLOR_CSS=${JSON.stringify(BUBBLE_COLOR_CSS)};const BUBBLE_COLOR_PRESETS=${JSON.stringify(BUBBLE_COLOR_PRESETS)};`;
+  const functions = [toView, findMainFooters, findFooterLeft, conversationIdOf, readCompactionEstimate, findSubagentAnchors, resolveInheritedLabel, readPickerState, readAgentState, renderAgentEntry, createMotionThemes, motionThemes, createUpstreamEffort, effortEffects, mountEffortBar, mountOrchestratorSwitch, createBubbleColorRuntime, createLaunchPanelRuntime, syncModelPicker, readCloudTrajectory, createQuotaSnapshot, readComposerQuota, pageMount, installRuntime].map(fn => fn.toString()).join('\n');
+  const effortBar = `const EFFORT_BAR_CSS=${JSON.stringify(EFFORT_BAR_CSS)};const AGENT_ENTRY_CSS=${JSON.stringify(AGENT_ENTRY_CSS)};const BUBBLE_COLOR_CSS=${JSON.stringify(BUBBLE_COLOR_CSS)};const BUBBLE_COLOR_PRESETS=${JSON.stringify(BUBBLE_COLOR_PRESETS)};const LAUNCH_PANEL_CSS=${JSON.stringify(LAUNCH_PANEL_CSS)};`;
   const source = getPresentationScript() + '\n' + effortBar + '\nconst readBillingMode=' + (readBilling?.toString() || 'null') + ';\n' + functions;
   const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
   const code = `(()=>{const INSTANCE_TS=${Number(owner)};if(globalThis.__agyCapsuleDeck?.owner>INSTANCE_TS)return 'superseded';${source}\nconst {escapeHtml,appearance,cacheView,contextBreakdown,quotaView,quotaStaleNote,makeRingSvg}=globalThis.__agyCapsulePresentation;\nreturn installRuntime(INSTANCE_TS,${JSON.stringify(hash)});})()`;
@@ -2357,6 +2367,21 @@ export function startDeckInjector(inspect, options = {}) {
             }
           }
           if (contextInvalidated) continue;
+          // The launch panel belongs to the New Conversation surface, which has no conversation id yet.
+          if (options.readLaunchPanel && panes.some(pane => !pane.conversationId)) {
+            const launch = await Promise.resolve().then(() => options.readLaunchPanel()).catch(() => null);
+            if (stopped) break;
+            const sig = launch?.sig || '';
+            if ((state.launch?.sig || '') !== sig) {
+              const applied = await run(`globalThis.__agyCapsuleDeck?.applyLaunchPanel(${JSON.stringify(launch?.view ?? null)},${JSON.stringify(sig)},${owner})??false`);
+              if (applied === 'superseded') return await supersede();
+            }
+            const wallpaperKey = launch?.wallpaper?.key || '';
+            if (launch && (state.launch?.wallpaperKey || '') !== wallpaperKey) {
+              const applied = await run(`globalThis.__agyCapsuleDeck?.applyLaunchWallpaper(${JSON.stringify(wallpaperKey)},${JSON.stringify(launch.wallpaper?.dataUrl || '')},${owner})??false`);
+              if (applied === 'superseded') return await supersede();
+            }
+          }
           const childPayloads = entry.lastChildPayloads ??= new Map();
           const loaded = new Set(state.loadedSubagentIds);
           let hasChild = state.hasKnownChildAnchor === true;

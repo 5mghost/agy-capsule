@@ -136,6 +136,14 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       requestSectionTip: 'Shows Last request (TTFT–total duration and generation speed of the latest recorded call) in panels. Independent of capsule speed.',
       turnSectionTip: 'Aggregates requests, elapsed wall time, write, and thinking tokens from your latest user message to completion.',
       usageSectionTip: 'Reads local conversation databases in the current product folder only when enabled and Statistics is open. Totals include cache reads (no direct conversion to quota), exclude deleted chats, stay in memory only, and are not a bill.',
+      launchSection: 'Launch panel', launchPanel: 'Show launch panel on new conversations', launchPanelTip: 'A card above the input box on the New Conversation page: greeting, quota, usage and activity. Usage and activity read the same local conversation files as Usage history, only while the panel is on.',
+      launchWallpaper: 'Wallpaper', launchWallpaperPick: 'Choose image…', launchWallpaperRemove: 'Remove', launchWallpaperNone: 'No wallpaper: the card uses the theme colour.', launchWallpaperSet: 'Using your image. The card takes its colours from it.', launchWallpaperTooBig: 'Use a PNG, JPEG, WebP or GIF image up to 6 MB.', launchWallpaperFailed: 'Could not save the image.',
+      launchLayout: 'Layout', launchLayoutAuto: 'Auto', launchLayoutSide: 'Image left', launchLayoutStacked: 'Image on top',
+      launchPanelWidth: 'Card width (px)', launchPanelHeight: 'Card height', launchHeightAuto: 'Fit content', launchHeightTall: 'Tall', launchImageWidth: 'Image size', launchImageSmall: 'Small', launchImageLarge: 'Large', launchFocusY: 'Part of the image shown', launchFocusTop: 'Top', launchFocusBottom: 'Bottom',
+      launchGreeting: 'Greeting', launchGreetingHint: 'Leave empty for "Good afternoon". Separate several with | to rotate daily. Use {period}, {weekday} or {date}.',
+      launchShowQuota: 'Quota', launchShowUsage: 'Usage', launchShowHeatmap: 'Activity',
+      lpFiveHours: '5h', lpWeekly: 'Week', lpResetsIn: 'resets in {t}', lpToday: 'Today', lpWeek: 'This week', lpCache: 'Cache', lpWeeks: 'Last {n} weeks', lpActive: '{d} active days',
+      lpPaceAhead: '{n}% more left than an even pace', lpPaceBehind: '{n}% less left than an even pace',
       fontFamily: 'Font', themeColor: 'Theme color', fontSourceHan: 'Noto Sans SC / Source Han', fontGoogleSans: 'Google Sans', fontSystem: 'System', fontCustom: 'Custom', fontPresets: 'Presets', customFont: 'Custom font', customLatinFont: 'Latin / Numbers', customCjkFont: 'Chinese (CJK)', customLatinFontPlaceholder: 'Optional, e.g. Inter, Google Sans', customCjkFontPlaceholder: 'Default: Noto Sans SC / Source Han',
       otherFeaturesSection: 'Other features', customBubbleColor: 'Bubble color follows theme', customBubbleColorHint: 'Applies the global theme color to user bubbles and reply accents; hover a message dot to override individually.', bubbleColorNone: 'Theme', bubblePreviewUser: 'How do I fix this build error?', bubblePreviewAgent: 'Checking the stack trace and related files…',
       panelLayout: 'Panel height', naturalLayout: 'Natural', matchedLayout: 'Matched',
@@ -201,7 +209,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: '统计', sidebarSettings: '设置', sidebarFx: '模型', sidebarNavigation: 'Sidebar 页面',
       settingsLanguage: '设置语言', modelEffortPicker: '优化模型胶囊', nativeModelCapsule: '退回原生模型胶囊', nativeModelCapsuleTip: '退回后本页所有功能均暂时失效', hideModelTags: '隐藏模型标签', hideDefaultEffort: '隐藏默认强度', customizeModelList: '定制模型列表', modelPickerEmpty: '请启用底栏胶囊并打开已有对话，以列出该对话可用的模型。', modelPickerUnconfirmed: '尚未确认切换，请查看原生菜单。', highlightActiveModel: '突出当前模型', childRequestModel: '最近一次请求使用的模型',
       hideUnavailableQuota: '隐藏不存在的配额',
-      showCacheHitInFooter: '缓存命中率', cacheHitDecimal: '保留一位小数', compactionPrefix: '{n} 压 · ', avgSpeedLabel: '全对话平均', showAvgTps: '全对话均值', showCompactionCount: '显示压缩轮数', showConversationUsage: '全对话累计', avgSpeedTip: '本对话所有已测请求的加权平均生成速度（± 标准差）。', convUsageLabel: '全对话累计', convUsageRequests: '{n} 次', usageUncached: '非缓存输入', usageCacheRead: '缓存输入', usageOutput: '输出',
+      showCacheHitInFooter: '缓存命中率', cacheHitDecimal: '保留一位小数', compactionPrefix: '{n} 压·', avgSpeedLabel: '全对话平均', showAvgTps: '全对话均值', showCompactionCount: '显示压缩轮数', showConversationUsage: '全对话累计', avgSpeedTip: '本对话所有已测请求的加权平均生成速度（± 标准差）。', convUsageLabel: '全对话累计', convUsageRequests: '{n} 次', usageUncached: '非缓存输入', usageCacheRead: '缓存输入', usageOutput: '输出',
       cacheHitRate: '缓存命中率',
       showCacheWarnings: '缓存过期提醒',
       cacheWarnMin: '变黄时间（分钟）', cacheColdMin: '变红时间（分钟）',
@@ -281,6 +289,14 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       requestSectionTip: '在面板展示最近一次请求的 TTFT–总耗时与生成速度，与底栏胶囊独立。',
       turnSectionTip: '从最近一条用户消息到结束，按整轮累计请求数、耗时、写入与思考。',
       usageSectionTip: '仅在开启且打开统计页时读取当前产品目录的本机对话文件，结果不落盘、不上传。合计包含缓存读取（与额度消耗无直接换算），不含已删除对话，不等于账单。',
+      launchSection: '启动面板', launchPanel: '新对话页显示启动面板', launchPanelTip: '在新对话页输入框上方显示一张卡片：问候、额度、用量和活跃度。用量与活跃度读取的本机对话文件与「用量统计」相同，只在面板开启时读取。',
+      launchWallpaper: '壁纸', launchWallpaperPick: '选择图片…', launchWallpaperRemove: '移除', launchWallpaperNone: '未设置壁纸：卡片使用主题色。', launchWallpaperSet: '正在使用你的图片，卡片颜色从图片中提取。', launchWallpaperTooBig: '请使用 6 MB 以内的 PNG、JPEG、WebP 或 GIF 图片。', launchWallpaperFailed: '图片保存失败。',
+      launchLayout: '布局', launchLayoutAuto: '自动', launchLayoutSide: '左图右文', launchLayoutStacked: '上图下文',
+      launchPanelWidth: '卡片宽度（px）', launchPanelHeight: '卡片高度', launchHeightAuto: '随内容', launchHeightTall: '高', launchImageWidth: '图片大小', launchImageSmall: '小', launchImageLarge: '大', launchFocusY: '显示图片的哪一段', launchFocusTop: '顶部', launchFocusBottom: '底部',
+      launchGreeting: '问候语', launchGreetingHint: '留空则显示「下午好」等。用 | 分隔多条，每天轮换；可用 {时段} {星期} {日期}。',
+      launchShowQuota: '额度', launchShowUsage: '用量', launchShowHeatmap: '活跃度',
+      lpFiveHours: '5h', lpWeekly: '本周', lpResetsIn: '{t} 后重置', lpToday: '今日', lpWeek: '本周', lpCache: '缓存', lpWeeks: '近 {n} 周', lpActive: '活跃 {d} 天',
+      lpPaceAhead: '比匀速参考多剩 {n}%', lpPaceBehind: '比匀速参考少剩 {n}%',
       fontFamily: '字体', themeColor: '主题色', fontSourceHan: '思源黑体 / Noto', fontGoogleSans: 'Google Sans', fontSystem: '系统默认', fontCustom: '自定义', fontPresets: '预设', customFont: '自定义中英文字体', customLatinFont: '英文 / 数字', customCjkFont: '中文', customLatinFontPlaceholder: '留空跟随默认，如 Inter, Google Sans', customCjkFontPlaceholder: '留空默认 Noto Sans SC / 思源黑体',
       otherFeaturesSection: '其他功能', customBubbleColor: '气泡颜色跟随主题色', customBubbleColorHint: '开启后对话气泡与 AI 回复竖线自动使用全局主题色；悬停消息右下角圆点仍可单独调整某一条。', bubbleColorNone: '跟随主题', bubblePreviewUser: '帮我看看这个报错怎么修？', bubblePreviewAgent: '正在排查堆栈信息与相关代码…',
       panelLayout: '面板高度', naturalLayout: '自然高度', matchedLayout: '对齐高度',
@@ -346,7 +362,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: '統計', sidebarSettings: '設定', sidebarFx: '模型', sidebarNavigation: 'Sidebar 頁面',
       settingsLanguage: '設定語言', modelEffortPicker: '最佳化模型膠囊', nativeModelCapsule: '退回原生模型膠囊', nativeModelCapsuleTip: '退回後本頁所有功能均暫時失效', hideModelTags: '隱藏模型標籤', hideDefaultEffort: '隱藏預設強度', customizeModelList: '自訂模型清單', modelPickerEmpty: '請啟用底欄膠囊並開啟已有對話，以列出該對話可用的模型。', modelPickerUnconfirmed: '尚未確認切換，請查看原生選單。', highlightActiveModel: '突出目前模型', childRequestModel: '最近一次請求使用的模型',
       hideUnavailableQuota: '隱藏不存在的配額',
-      showCacheHitInFooter: '快取命中率', cacheHitDecimal: '保留一位小數', compactionPrefix: '{n} 壓 · ', avgSpeedLabel: '全對話平均', showAvgTps: '全對話均值', showCompactionCount: '顯示壓縮輪數', showConversationUsage: '全對話累計', avgSpeedTip: '本對話所有已測請求的加權平均生成速度（± 標準差）。', convUsageLabel: '全對話累計', convUsageRequests: '{n} 次', usageUncached: '非快取輸入', usageCacheRead: '快取輸入', usageOutput: '輸出',
+      showCacheHitInFooter: '快取命中率', cacheHitDecimal: '保留一位小數', compactionPrefix: '{n} 壓·', avgSpeedLabel: '全對話平均', showAvgTps: '全對話均值', showCompactionCount: '顯示壓縮輪數', showConversationUsage: '全對話累計', avgSpeedTip: '本對話所有已測請求的加權平均生成速度（± 標準差）。', convUsageLabel: '全對話累計', convUsageRequests: '{n} 次', usageUncached: '非快取輸入', usageCacheRead: '快取輸入', usageOutput: '輸出',
       cacheHitRate: '快取命中率',
       showCacheWarnings: '快取過期提醒',
       cacheWarnMin: '變黃時間（分鐘）', cacheColdMin: '變紅時間（分鐘）',
@@ -426,6 +442,14 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       requestSectionTip: '於面板展示最近一次請求的 TTFT–總耗時與生成速度，與底欄膠囊獨立。',
       turnSectionTip: '從最近一條使用者訊息到結束，依整輪累計請求數、耗時、寫入與思考。',
       usageSectionTip: '僅在開啟且開啟統計頁時讀取目前產品目錄的本機對話檔案，結果不落碟、不上傳。合計包含快取讀取（與額度消耗無直接換算），不含已刪除對話，不等於帳單。',
+      launchSection: '啟動面板', launchPanel: '新對話頁顯示啟動面板', launchPanelTip: '在新對話頁輸入框上方顯示一張卡片：問候、額度、用量和活躍度。用量與活躍度讀取的本機對話檔案與「用量統計」相同，只在面板開啟時讀取。',
+      launchWallpaper: '桌布', launchWallpaperPick: '選擇圖片…', launchWallpaperRemove: '移除', launchWallpaperNone: '未設定桌布：卡片使用主題色。', launchWallpaperSet: '正在使用你的圖片，卡片顏色從圖片中擷取。', launchWallpaperTooBig: '請使用 6 MB 以內的 PNG、JPEG、WebP 或 GIF 圖片。', launchWallpaperFailed: '圖片儲存失敗。',
+      launchLayout: '版面', launchLayoutAuto: '自動', launchLayoutSide: '左圖右文', launchLayoutStacked: '上圖下文',
+      launchPanelWidth: '卡片寬度（px）', launchPanelHeight: '卡片高度', launchHeightAuto: '隨內容', launchHeightTall: '高', launchImageWidth: '圖片大小', launchImageSmall: '小', launchImageLarge: '大', launchFocusY: '顯示圖片的哪一段', launchFocusTop: '頂部', launchFocusBottom: '底部',
+      launchGreeting: '問候語', launchGreetingHint: '留空則顯示「下午好」等。用 | 分隔多條，每天輪換；可用 {時段} {星期} {日期}。',
+      launchShowQuota: '額度', launchShowUsage: '用量', launchShowHeatmap: '活躍度',
+      lpFiveHours: '5h', lpWeekly: '本週', lpResetsIn: '{t} 後重設', lpToday: '今日', lpWeek: '本週', lpCache: '快取', lpWeeks: '近 {n} 週', lpActive: '活躍 {d} 天',
+      lpPaceAhead: '比勻速參考多剩 {n}%', lpPaceBehind: '比勻速參考少剩 {n}%',
       fontFamily: '字體', themeColor: '主題色', fontSourceHan: '思源黑體 / Noto', fontGoogleSans: 'Google Sans', fontSystem: '系統預設', fontCustom: '自訂', fontPresets: '預設', customFont: '自訂中英文字體', customLatinFont: '英文 / 數字', customCjkFont: '中文', customLatinFontPlaceholder: '留空跟隨預設，如 Inter, Google Sans', customCjkFontPlaceholder: '留空預設 Noto Sans SC / 思源黑體',
       otherFeaturesSection: '其他功能', customBubbleColor: '氣泡顏色跟隨主題色', customBubbleColorHint: '開啟後對話氣泡與 AI 回覆豎線自動使用全域主題色；懸停訊息右下角圓點仍可單獨調整某一條。', bubbleColorNone: '跟隨主題', bubblePreviewUser: '幫我看看這個報錯怎麼修？', bubblePreviewAgent: '正在排查堆疊資訊與相關程式碼…',
       panelLayout: '面板高度', naturalLayout: '自然高度', matchedLayout: '對齊高度',
@@ -931,7 +955,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     return t;
   }
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return { version: 105, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, compactionPrefix, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, conversationUsageMarkup, renderConversationUsage, ...turnMethods };
+  return { version: 106, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, compactionPrefix, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, conversationUsageMarkup, renderConversationUsage, ...turnMethods };
 }
 
-export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 105) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;
+export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 106) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;

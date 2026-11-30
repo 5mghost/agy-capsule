@@ -6,7 +6,7 @@ import { createMotionThemes } from './motion_themes.mjs';
 import { createVersionPanel } from './version_ui.mjs';
 import { BUBBLE_COLOR_PRESETS } from './bubble_colors.mjs';
 
-export const PANEL_VERSION = 171;
+export const PANEL_VERSION = 172;
 const presentation = createPresentation();
 
 const PV_SVG = {
@@ -970,6 +970,24 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .pv-bubble-card { display: flex; flex-direction: column; gap: 8px; }
     .pv-bubble-card > .setting-head { justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
     .pv-bubble-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .pv-launch-card { display: flex; flex-direction: column; gap: 9px; }
+    .pv-launch-card[hidden] { display: none; }
+    .pv-launch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .pv-launch-col { display: flex; flex-direction: column; gap: 5px; }
+    .pv-launch-actions { display: inline-flex; gap: 6px; }
+    .pv-launch-btn { position: relative; display: inline-flex; align-items: center; padding: 3px 9px; font: inherit; font-size: 12px; color: var(--foreground, #ebebeb); background: var(--card, #222225); border: 1px solid var(--border, #444); border-radius: 5px; cursor: pointer; }
+    .pv-launch-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+    .pv-launch-btn:focus-within, .pv-launch-btn:focus-visible { outline: 2px solid var(--agy-theme-accent, #3b82f6); outline-offset: 1px; }
+    .pv-launch-row select, .pv-launch-num, .pv-launch-text { font: inherit; font-size: 12px; color: var(--foreground, #ebebeb); background: var(--card, #222225); border: 1px solid var(--border, #444); border-radius: 5px; padding: 3px 7px; }
+    .pv-launch-num { width: 64px; text-align: right; }
+    .pv-launch-text { width: 100%; }
+    .pv-launch-note { font-size: 11.5px; line-height: 1.45; color: var(--muted-foreground, #8e8e93); }
+    .pv-launch-note[data-error="true"] { color: #ef4444; }
+    .pv-launch-mods { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    .pv-launch-slider { display: flex; align-items: center; gap: 8px; }
+    .pv-launch-slider input { flex: 1; min-width: 0; accent-color: var(--agy-theme-accent, #3b82f6); }
+    .pv-launch-end { font-size: 11px; color: var(--muted-foreground, #8e8e93); white-space: nowrap; }
+    .pv-launch-mods .setting-check { flex: 0 0 auto; }
     .pv-bubble-left .setting-check { flex: 0 1 auto; }
     .pv-bubble-strip { display: inline-flex; align-items: stretch; flex: none; height: 18px; border-radius: 5px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.38)) 85%, transparent); transition: opacity .15s ease; }
     .pv-bubble-card[data-checked="false"] .pv-bubble-strip { opacity: .45; }
@@ -1410,6 +1428,41 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       </div>
     </div>
     ${renderCheckCard({ id: 'setting-side-chat-capsules', helpId: 'side-chat-capsules', key: 'showSideChatCapsules', tip: 'sideChatCapsulesTip', checked: DEFAULT_SETTINGS.showSideChatCapsules })}
+
+    <div class="settings-scope" data-settings-scope="launch" data-i18n="launchSection"></div>
+    ${renderCheckCard({ id: 'setting-launch-panel', helpId: 'launch-panel', key: 'launchPanel', tip: 'launchPanelTip', checked: DEFAULT_SETTINGS.launchPanel })}
+    <div class="setting-card pv-launch-card" id="setting-launch-options"${DEFAULT_SETTINGS.launchPanel ? '' : ' hidden'}>
+      <div class="pv-launch-row" data-setting-card="launchWallpaper">
+        <span class="setting-label" data-i18n="launchWallpaper"></span>
+        <span class="pv-launch-actions">
+          <label class="pv-launch-btn"><input id="setting-launch-wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" /><span data-i18n="launchWallpaperPick"></span></label>
+          <button type="button" class="pv-launch-btn" id="setting-launch-wallpaper-remove"><span data-i18n="launchWallpaperRemove"></span></button>
+        </span>
+      </div>
+      <div class="pv-launch-note" id="setting-launch-wallpaper-note" role="status"></div>
+      <label class="pv-launch-row" data-setting-card="launchLayout"><span class="setting-label" data-i18n="launchLayout"></span>
+        <select name="launchLayout"><option value="auto" data-i18n="launchLayoutAuto"></option><option value="side" data-i18n="launchLayoutSide"></option><option value="stacked" data-i18n="launchLayoutStacked"></option></select>
+      </label>
+      <label class="pv-launch-row" data-setting-card="launchPanelWidth"><span class="setting-label" data-i18n="launchPanelWidth"></span><input class="pv-launch-num" name="launchPanelWidth" type="number" min="560" max="960" step="20" inputmode="numeric" /></label>
+      <label class="pv-launch-col" data-setting-card="launchPanelHeight"><span class="setting-label" data-i18n="launchPanelHeight"></span>
+        <span class="pv-launch-slider"><span class="pv-launch-end" data-i18n="launchHeightAuto"></span><input name="launchPanelHeight" type="range" min="0" max="640" step="20" /><span class="pv-launch-end" data-i18n="launchHeightTall"></span></span>
+      </label>
+      <label class="pv-launch-col" data-setting-card="launchImageWidth"><span class="setting-label" data-i18n="launchImageWidth"></span>
+        <span class="pv-launch-slider"><span class="pv-launch-end" data-i18n="launchImageSmall"></span><input name="launchImageWidth" type="range" min="28" max="52" step="1" /><span class="pv-launch-end" data-i18n="launchImageLarge"></span></span>
+      </label>
+      <label class="pv-launch-col" data-setting-card="launchFocusY"><span class="setting-label" data-i18n="launchFocusY"></span>
+        <span class="pv-launch-slider"><span class="pv-launch-end" data-i18n="launchFocusTop"></span><input name="launchFocusY" type="range" min="0" max="100" step="1" /><span class="pv-launch-end" data-i18n="launchFocusBottom"></span></span>
+      </label>
+      <label class="pv-launch-col" data-setting-card="launchGreeting"><span class="setting-label" data-i18n="launchGreeting"></span>
+        <input class="pv-launch-text" name="launchGreeting" type="text" maxlength="200" spellcheck="false" autocomplete="off" aria-describedby="setting-launch-greeting-hint" />
+      </label>
+      <div class="pv-launch-note" id="setting-launch-greeting-hint" data-i18n="launchGreetingHint"></div>
+      <div class="pv-launch-mods">
+        <label class="setting-check" data-setting-card="launchShowQuota"><input name="launchShowQuota" type="checkbox"${DEFAULT_SETTINGS.launchShowQuota ? ' checked' : ''} /><span data-i18n="launchShowQuota"></span></label>
+        <label class="setting-check" data-setting-card="launchShowUsage"><input name="launchShowUsage" type="checkbox"${DEFAULT_SETTINGS.launchShowUsage ? ' checked' : ''} /><span data-i18n="launchShowUsage"></span></label>
+        <label class="setting-check" data-setting-card="launchShowHeatmap"><input name="launchShowHeatmap" type="checkbox"${DEFAULT_SETTINGS.launchShowHeatmap ? ' checked' : ''} /><span data-i18n="launchShowHeatmap"></span></label>
+      </div>
+    </div>
   </section>
 
   <section class="settings settings-fx sidebar-view" id="sidebar-fx" role="tabpanel" aria-labelledby="sidebar-tab-fx" tabindex="0" hidden>
@@ -2223,6 +2276,9 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         const card = checkbox.closest('[data-setting-card]');
         if (card) card.dataset.checked = String(checked);
       }
+      for (const range of document.querySelectorAll('.settings input[type="range"][name]')) {
+        if (forceInputs || document.activeElement !== range) range.value = String(prefs[range.name] ?? range.min);
+      }
       for (const numInput of document.querySelectorAll('.settings input[type="number"][name]')) {
         if (forceInputs || document.activeElement !== numInput) numInput.value = String(prefs[numInput.name] ?? '');
         numInput.style.setProperty('--digits', String(Math.max(1, Math.min(4, String(numInput.value || '').length))));
@@ -2298,6 +2354,14 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         if (bubbleColorOn) bubblePreview.style.setProperty('--pv-bubble-accent', themeHex);
         else bubblePreview.style.removeProperty('--pv-bubble-accent');
       }
+      const launchOptions = document.getElementById('setting-launch-options');
+      if (launchOptions) launchOptions.hidden = prefs.launchPanel !== true;
+      const launchGreetingInput = document.querySelector('.settings input[name="launchGreeting"]');
+      if (launchGreetingInput && (forceInputs || document.activeElement !== launchGreetingInput)) launchGreetingInput.value = String(prefs.launchGreeting || '');
+      const launchNote = document.getElementById('setting-launch-wallpaper-note');
+      if (launchNote && launchNote.dataset.error !== 'true') launchNote.textContent = prefs.launchWallpaper === 'custom' ? settingsLabels.launchWallpaperSet : settingsLabels.launchWallpaperNone;
+      const launchRemove = document.getElementById('setting-launch-wallpaper-remove');
+      if (launchRemove) launchRemove.hidden = prefs.launchWallpaper !== 'custom';
       const speedCard = document.querySelector('[data-setting-card="showSpeed"]');
       if (speedCard) speedCard.dataset.speedFx = String(prefs.showSpeed !== false && prefs.speedAnimation === true);
       const speedAnimCard = document.querySelector('[data-setting-card="speedAnimation"]');
@@ -2443,12 +2507,45 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
           void saveSettings({ [select.name]: clamped });
           return;
         }
+        if (select.type === 'range') {
+          const picked = Math.round(Number(select.value));
+          if (Number.isFinite(picked) && picked !== prefs[select.name]) void saveSettings({ [select.name]: picked });
+          return;
+        }
         const value = select.type === 'checkbox' ? select.checked !== (select.name === 'modelEffortPicker') : select.value;
         const patch = { [select.name]: value };
         if (select.name === 'showSpeed' && !value) patch.speedAnimation = false;
         void saveSettings(patch);
       });
     }
+    // The wallpaper is sent once as a data URL; the sidecar keeps the file beside settings.json.
+    const launchFile = document.getElementById('setting-launch-wallpaper-file');
+    const launchNoteEl = document.getElementById('setting-launch-wallpaper-note');
+    const showLaunchError = key => {
+      if (!launchNoteEl) return;
+      launchNoteEl.dataset.error = 'true';
+      launchNoteEl.textContent = settingsLabels[key] || key;
+    };
+    async function postLaunchWallpaper(body) {
+      try {
+        const res = await postApi('/api/launch-wallpaper', body);
+        const data = await res.json();
+        if (!res.ok || data.error) { showLaunchError(data.error === 'size' || data.error === 'type' ? 'launchWallpaperTooBig' : 'launchWallpaperFailed'); return; }
+        if (launchNoteEl) delete launchNoteEl.dataset.error;
+        applySettings(data, true);
+      } catch { showLaunchError('launchWallpaperFailed'); }
+    }
+    launchFile?.addEventListener('change', () => {
+      const file = launchFile.files?.[0];
+      launchFile.value = '';
+      if (!file) return;
+      if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type) || file.size > 6 * 1024 * 1024) { showLaunchError('launchWallpaperTooBig'); return; }
+      const reader = new FileReader();
+      reader.onload = () => void postLaunchWallpaper({ dataUrl: String(reader.result || '') });
+      reader.onerror = () => showLaunchError('launchWallpaperFailed');
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('setting-launch-wallpaper-remove')?.addEventListener('click', () => void postLaunchWallpaper({ remove: true }));
     var modelListSig = '';
     function formatModelListName(name) {
       const short = String(name || '').replace(/^(?:Gemini|Claude)\\s+/i, '').trim();

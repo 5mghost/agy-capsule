@@ -18,6 +18,7 @@ import { installAsyncHostRoutes, installEpipeGuard } from './host_bridge.mjs';
 import { createCdpNoticeManager } from './cdp_notice.mjs';
 import { createCloudTelemetryStore } from './cloud_telemetry.mjs';
 import { createUsageHistory } from './usage_history.mjs';
+import { buildLaunchView, createWallpaperStore, launchSignature } from './launch_panel.mjs';
 import { CURRENT_VERSION, RELEASES_URL, VERSION_ROUTE, createVersionChecker } from './version_check.mjs';
 import { createPluginUpdater, UPDATE_ROUTE } from './version_update.mjs';
 
@@ -241,11 +242,42 @@ async function inspectUsage(prefs = settingsStore.read(), activeConversationId =
   return { enabled: true, ...await usageHistory.read({ activeId: activeConversationId }) };
 }
 
+// Launch panel. History is rescanned at most every 30 s and never blocks the footer tick:
+// until the first scan finishes the panel shows quota only.
+const wallpaperStore = createWallpaperStore();
+const LAUNCH_USAGE_TTL_MS = 30_000;
+const launchUsage = { at: 0, data: null, scanning: false };
+function refreshLaunchUsage() {
+  if (launchUsage.scanning || Date.now() - launchUsage.at < LAUNCH_USAGE_TTL_MS) return;
+  launchUsage.scanning = true;
+  usageHistory.read().then(data => { launchUsage.data = data; }, () => {})
+    .finally(() => { launchUsage.at = Date.now(); launchUsage.scanning = false; });
+}
+async function readLaunchPanel() {
+  const prefs = settingsStore.read();
+  if (prefs.launchPanel !== true) return null;
+  if (prefs.launchShowUsage !== false || prefs.launchShowHeatmap !== false) refreshLaunchUsage();
+  const quota = prefs.launchShowQuota === false ? NO_QUOTA : await fetchQuota();
+  const wallpaper = prefs.launchWallpaper === 'custom' ? wallpaperStore.read() : null;
+  const view = buildLaunchView({ prefs, quotaGroups: quota.quotaGroups, usage: launchUsage.data,
+    wallpaperKey: wallpaper?.key || '', presentation });
+  return { view, sig: launchSignature(view), wallpaper };
+}
+function saveLaunchWallpaper(data) {
+  if (data?.remove === true) {
+    wallpaperStore.remove();
+    return settingsStore.update({ launchWallpaper: 'none' });
+  }
+  const result = wallpaperStore.save(data?.dataUrl);
+  if (result.error) return { error: result.error };
+  return settingsStore.update({ launchWallpaper: 'custom' });
+}
+
 const UI_HTML = createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEASES_URL, versionRoute: VERSION_ROUTE,
   updateRoute: UPDATE_ROUTE, diagnosticSystem });
 
 const rememberCloudTelemetry = cloudTelemetryStore.set;
-export { inspectConversation, inspectUsage, UI_HTML, parseGenRow, parseUsageRow, readConversationSnapshot, readConversationUsage, rememberCloudTelemetry };
+export { inspectConversation, inspectUsage, readLaunchPanel, saveLaunchWallpaper, UI_HTML, parseGenRow, parseUsageRow, readConversationSnapshot, readConversationUsage, rememberCloudTelemetry };
 
 const isMain = (() => {
   try {
@@ -286,6 +318,7 @@ export async function startPanel(loadSdk = () => import('sidecar_sdk'), env = pr
   }, 'POST');
   app.api('/api/usage', (data) => inspectUsage(settingsStore.read(), data?.conversationId ?? app.config?.conversationId ?? ''), 'POST');
   app.api('/api/settings', (data) => settingsStore.update(data), 'POST');
+  app.api('/api/launch-wallpaper', (data) => saveLaunchWallpaper(data), 'POST');
   app.api(VERSION_ROUTE, data => checkVersion(data?.mode), 'POST');
   app.api(UPDATE_ROUTE, data => updatePlugin(data?.version), 'POST');
   app.api('/api/fix-cdp-shortcut', () => cdpNotice.fixShortcuts(), 'POST');
@@ -305,6 +338,7 @@ if (isMain && (process.env.ANTIGRAVITY_LS_ADDRESS || process.env.ANTIGRAVITY_SID
     readBubbleColors: convId => bubbleColorStore.readConversation(convId),
     readDefaultBubbleColor: () => { const s = settingsStore.read(); return s.customBubbleColorEnabled ? (s.themeColor || 'blue') : 'none'; },
     sideChatEnabled: () => settingsStore.read().showSideChatCapsules === true,
+    readLaunchPanel,
   });
   let stopping = false;
   const shutdown = async (reason) => {
