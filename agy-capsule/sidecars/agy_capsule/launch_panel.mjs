@@ -195,9 +195,10 @@ export const LAUNCH_PANEL_CSS = `
 `;
 
 // Runs in the host page. It is serialized into the deck bundle, so it uses no imports.
-export function createLaunchPanelRuntime(cssText) {
+export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
   let view = null, sig = '', wallpaper = { key: '', url: '' };
   let host = null, scope = null, restorePosition = null, rendered = '', footers = [], resize = null;
+  let pageObserver = null, checkQueued = false, hiddenNative = [];
   const tints = new Map();
   let analyzing = '';
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -209,7 +210,35 @@ export function createLaunchPanelRuntime(cssText) {
   // and the banner height (100–220px) above it.
   const bannerHeight = size => Math.round(100 + (clamp(size, 28, 52) - 28) / 24 * 120);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // The host's own logo and greeting sit above the input box. Hide what is purely decorative there
+  // (no buttons, links or fields), keeping its space so nothing else moves.
+  const showNative = (keep = new Set()) => {
+    for (const [el, previous] of hiddenNative) if (!keep.has(el)) el.style.visibility = previous;
+    hiddenNative = hiddenNative.filter(([el]) => keep.has(el));
+  };
+  const hideNative = (box, owner) => {
+    const limit = box.getBoundingClientRect().top + 1;
+    const found = new Set();
+    for (let node = box; node && node !== owner; node = node.parentElement) {
+      for (const sibling of node.parentElement?.children || []) {
+        if (sibling === node || sibling === host || sibling.contains(box) || sibling.matches('script,style,template')) continue;
+        const rect = sibling.getBoundingClientRect();
+        if (!rect.height || rect.bottom > limit) continue;
+        const control = 'button,input,textarea,select,a[href],[role="button"],[role="link"],[contenteditable="true"],[tabindex]:not([tabindex="-1"])';
+        if (sibling.matches(control) || sibling.querySelector(control)) continue;
+        found.add(sibling);
+      }
+    }
+    showNative(found);
+    const known = new Set(hiddenNative.map(([el]) => el));
+    for (const el of found) {
+      if (known.has(el)) continue;
+      hiddenNative.push([el, el.style.visibility]);
+      el.style.visibility = 'hidden';
+    }
+  };
   const remove = () => {
+    showNative();
     resize?.disconnect();
     resize = null;
     host?.remove();
@@ -346,7 +375,7 @@ export function createLaunchPanelRuntime(cssText) {
     const width = Math.round(Math.min(view.width, area.width - 48));
     const free = input.top - area.top;
     const layout = view.layout === 'side' || view.layout === 'stacked' ? view.layout : (width >= 600 ? 'side' : 'stacked');
-    if (width < 320 || free < 200) { host.style.display = 'none'; return; }
+    if (width < 320 || free < 200) { host.style.display = 'none'; showNative(); return; }
     host.style.display = 'block';
     host.style.width = width + 'px';
     const bg = backgroundOf(scope);
@@ -362,16 +391,46 @@ export function createLaunchPanelRuntime(cssText) {
     }
     const height = host.offsetHeight;
     // Centred in the free space above the composer; hidden when it would not fit.
-    if (height + 32 > free) { host.style.display = 'none'; return; }
+    if (height + 32 > free) { host.style.display = 'none'; showNative(); return; }
+    hideNative(place.box, scope);
     host.style.left = Math.round(input.left - area.left + (input.width - width) / 2) + 'px';
     host.style.left = Math.round(clamp(parseFloat(host.style.left), 24, area.width - width - 24)) + 'px';
     host.style.top = Math.round((free - height) / 2) + 'px';
   }
+  // Mount in the same frame the New Conversation page appears, instead of waiting for the next
+  // one-second sync: the data is already here, so the host's own greeting never flashes.
+  const newConversationBox = () => {
+    for (const box of document.querySelectorAll('[data-testid="agent-input-box"]')) {
+      if (box.closest('[data-testid="conversation-view"], [data-side-panel-composer], [data-testid="subagent-tab-composer"], [data-testid="side-question-tab-content"], [data-testid="voice-dock-composer"]')) continue;
+      if (box.closest('[data-media-drop-scope]')) return box;
+    }
+    return null;
+  };
+  const check = () => {
+    checkQueued = false;
+    if (!view) return;
+    const box = newConversationBox();
+    if (box && !host?.isConnected) { try { footers = findFooters(); } catch { footers = []; } render(); }
+    else if (!box && host) remove();
+  };
+  const watchPage = () => {
+    if (view && !pageObserver && document.body) {
+      pageObserver = new MutationObserver(() => {
+        if (checkQueued) return;
+        checkQueued = true;
+        queueMicrotask(check);
+      });
+      pageObserver.observe(document.body, { childList: true, subtree: true });
+    } else if (!view && pageObserver) {
+      pageObserver.disconnect();
+      pageObserver = null;
+    }
+  };
   return {
     sync(nextFooters) { footers = nextFooters || []; render(); },
-    apply(next, nextSig) { view = next && typeof next === 'object' ? next : null; sig = view ? String(nextSig || '') : ''; rendered = ''; render(); return true; },
+    apply(next, nextSig) { view = next && typeof next === 'object' ? next : null; sig = view ? String(nextSig || '') : ''; rendered = ''; watchPage(); render(); return true; },
     applyWallpaper(key, url) { wallpaper = { key: String(key || ''), url: typeof url === 'string' && url.startsWith('data:image/') ? url : '' }; rendered = ''; render(); return true; },
     state() { return { sig, wallpaperKey: wallpaper.key }; },
-    dispose() { view = null; remove(); },
+    dispose() { view = null; watchPage(); remove(); },
   };
 }

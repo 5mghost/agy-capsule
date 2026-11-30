@@ -1831,7 +1831,7 @@ function installRuntime(owner, hash) {
   let nextQuotaRead = 0, readingQuota = false;
   let disposed = false;
   const bubbleColors = createBubbleColorRuntime(BUBBLE_COLOR_PRESETS, BUBBLE_COLOR_CSS);
-  const launchPanel = createLaunchPanelRuntime(LAUNCH_PANEL_CSS);
+  const launchPanel = createLaunchPanelRuntime(LAUNCH_PANEL_CSS, findMainFooters);
   const children = new Map();
   const childHosts = new Map();
   const removeMain = (footer, entry) => {
@@ -2367,8 +2367,8 @@ export function startDeckInjector(inspect, options = {}) {
             }
           }
           if (contextInvalidated) continue;
-          // The launch panel belongs to the New Conversation surface, which has no conversation id yet.
-          if (options.readLaunchPanel && panes.some(pane => !pane.conversationId)) {
+          // Sent while any conversation is open too, so the panel is ready the moment New Conversation opens.
+          if (options.readLaunchPanel) {
             const launch = await Promise.resolve().then(() => options.readLaunchPanel()).catch(() => null);
             if (stopped) break;
             const sig = launch?.sig || '';
