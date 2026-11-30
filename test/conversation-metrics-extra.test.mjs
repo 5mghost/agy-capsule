@@ -20,7 +20,7 @@ test('cacheView formats cache hit percentage with 1 decimal when cacheHitDecimal
   const data = { contextTokens: 1000, cachedIn: 984, lastStepEpochMs: Date.now() };
   assert.equal(ui.cacheView(data, { cacheHitDecimal: false }).text, '98%');
   assert.equal(ui.cacheView(data, { cacheHitDecimal: true }).text, '98.4%');
-  assert.equal(ui.compactionPrefix(2, ui.dictionaries['zh-CN']), '2 压 · ');
+  assert.equal(ui.compactionPrefix(2, ui.dictionaries['zh-CN']), '2 压·');
   assert.equal(ui.compactionPrefix(2, ui.dictionaries.en), '2 comp · ');
   assert.equal(ui.compactionPrefix(0, ui.dictionaries.en), '');
 });
