@@ -265,8 +265,8 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
         :host([data-panel-animation="slow"]) { --dk-pop-anim: dk-pop-in 0.30s cubic-bezier(0.16, 1, 0.3, 1); }
         :host([data-panel-animation="none"]) { --dk-pop-anim: none; }
         @keyframes dk-pop-in {
-          from { opacity: 0; transform: translateY(7px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
+          from { opacity: 0; transform: translate3d(0, 6px, 0); }
+          to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
         .dk-model-options,
         .dk-model-sub,
@@ -282,6 +282,7 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
         .dk-model-options:popover-open,
         .dk-model-sub:popover-open,
         .dk-model-tiers:popover-open {
+          will-change: transform, opacity;
           animation: var(--dk-pop-anim);
         }
         .dk-model-options {
@@ -532,6 +533,7 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
         #deck-metrics-strip .dk-grp:hover .dk-pop,
         #deck-metrics-strip .dk-grp[data-pinned="true"] .dk-pop,
         #deck-metrics-strip .dk-grp .dk-pop[popover]:popover-open {
+          will-change: transform, opacity;
           animation: var(--dk-pop-anim);
         }
         @media (prefers-reduced-motion: reduce) {
