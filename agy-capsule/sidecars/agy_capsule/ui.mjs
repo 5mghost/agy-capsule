@@ -139,6 +139,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       fontFamily: 'Font', themeColor: 'Theme color', fontSourceHan: 'Noto Sans SC / Source Han', fontGoogleSans: 'Google Sans', fontSystem: 'System', fontCustom: 'Custom', fontPresets: 'Presets', customFont: 'Custom font', customLatinFont: 'Latin / Numbers', customCjkFont: 'Chinese (CJK)', customLatinFontPlaceholder: 'Optional, e.g. Inter, Google Sans', customCjkFontPlaceholder: 'Default: Noto Sans SC / Source Han',
       otherFeaturesSection: 'Other features', customBubbleColor: 'Bubble color follows theme', customBubbleColorHint: 'Applies the global theme color to user bubbles and reply accents; hover a message dot to override individually.', bubbleColorNone: 'Theme', bubblePreviewUser: 'How do I fix this build error?', bubblePreviewAgent: 'Checking the stack trace and related files…',
       panelLayout: 'Panel height', naturalLayout: 'Natural', matchedLayout: 'Matched',
+      panelAnimation: 'Panel fade-in', animNone: 'None', animSlow: 'Slow', animFast: 'Fast', panelShadow: 'Panel shadow', shadowNone: 'None', shadowSubtle: 'Light', shadowRich: 'Deep', hoverModelMenu: 'Open model menu on hover',
       density: 'Panel spacing', compact: 'Compact', standard: 'Standard', spacious: 'Spacious',
       quotaIndicator: 'Quota indicator', cacheIndicator: 'Cache indicator', cacheIndicatorIcon: 'Icon', ring: 'Ring', bar: 'Bar',
       labelCase: 'Label casing', lowercase: 'Lowercase', titlecase: 'Title case',
@@ -283,6 +284,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       fontFamily: '字体', themeColor: '主题色', fontSourceHan: '思源黑体 / Noto', fontGoogleSans: 'Google Sans', fontSystem: '系统默认', fontCustom: '自定义', fontPresets: '预设', customFont: '自定义中英文字体', customLatinFont: '英文 / 数字', customCjkFont: '中文', customLatinFontPlaceholder: '留空跟随默认，如 Inter, Google Sans', customCjkFontPlaceholder: '留空默认 Noto Sans SC / 思源黑体',
       otherFeaturesSection: '其他功能', customBubbleColor: '气泡颜色跟随主题色', customBubbleColorHint: '开启后对话气泡与 AI 回复竖线自动使用全局主题色；悬停消息右下角圆点仍可单独调整某一条。', bubbleColorNone: '跟随主题', bubblePreviewUser: '帮我看看这个报错怎么修？', bubblePreviewAgent: '正在排查堆栈信息与相关代码…',
       panelLayout: '面板高度', naturalLayout: '自然高度', matchedLayout: '对齐高度',
+      panelAnimation: '面板渐显动画', animNone: '无', animSlow: '慢', animFast: '快', panelShadow: '面板阴影', shadowNone: '无', shadowSubtle: '轻', shadowRich: '深', hoverModelMenu: '悬停展开模型菜单',
       density: '面板间距', compact: '紧凑', standard: '标准', spacious: '舒展',
       quotaIndicator: '额度图形', cacheIndicator: '缓存图形', cacheIndicatorIcon: '图标', ring: '圆环', bar: '进度条',
       labelCase: '面板大小写', lowercase: '全小写', titlecase: '首字母大写',
@@ -427,6 +429,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       fontFamily: '字體', themeColor: '主題色', fontSourceHan: '思源黑體 / Noto', fontGoogleSans: 'Google Sans', fontSystem: '系統預設', fontCustom: '自訂', fontPresets: '預設', customFont: '自訂中英文字體', customLatinFont: '英文 / 數字', customCjkFont: '中文', customLatinFontPlaceholder: '留空跟隨預設，如 Inter, Google Sans', customCjkFontPlaceholder: '留空預設 Noto Sans SC / 思源黑體',
       otherFeaturesSection: '其他功能', customBubbleColor: '氣泡顏色跟隨主題色', customBubbleColorHint: '開啟後對話氣泡與 AI 回覆豎線自動使用全域主題色；懸停訊息右下角圓點仍可單獨調整某一條。', bubbleColorNone: '跟隨主題', bubblePreviewUser: '幫我看看這個報錯怎麼修？', bubblePreviewAgent: '正在排查堆疊資訊與相關程式碼…',
       panelLayout: '面板高度', naturalLayout: '自然高度', matchedLayout: '對齊高度',
+      panelAnimation: '面板漸顯動畫', animNone: '無', animSlow: '慢', animFast: '快', panelShadow: '面板陰影', shadowNone: '無', shadowSubtle: '輕', shadowRich: '深', hoverModelMenu: '懸停展開模型選單',
       density: '面板間距', compact: '緊湊', standard: '標準', spacious: '舒展',
       quotaIndicator: '額度圖形', cacheIndicator: '快取圖形', cacheIndicatorIcon: '圖示', ring: '圓環', bar: '進度條',
       labelCase: '面板大小寫', lowercase: '全小寫', titlecase: '首字母大寫',
@@ -874,7 +877,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     return FONT_STACKS[prefs.fontFamily] || FONT_STACKS.sourceHan;
   }
   function appearance(prefs = {}) {
-    return { fontFamily: ['sourceHan', 'googleSans', 'system', 'custom'].includes(prefs.fontFamily) ? prefs.fontFamily : 'sourceHan', panelLayout: prefs.panelLayout || 'natural', density: prefs.density || 'compact', quotaIndicator: prefs.quotaIndicator || 'ring', cacheIndicator: ['ring', 'bar'].includes(prefs.cacheIndicator) ? prefs.cacheIndicator : 'icon', labelCase: prefs.labelCase || 'lowercase', resetFormat: prefs.resetFormat === 'localized' ? 'localized' : 'compact', contextLayout: prefs.contextLayout === 'rows' ? 'rows' : 'columns', turnLayout: prefs.turnLayout === 'rows' ? 'rows' : 'columns', contextMarker: prefs.contextMarker === 'dot' ? 'dot' : 'square', turnMarker: prefs.turnMarker === 'dot' ? 'dot' : 'square', showContextBreakdown: String(prefs.showContextBreakdown !== false), columnLabel: String(prefs.columnLabel !== false), columnValue: String(prefs.columnValue !== false), columnPercent: String(prefs.columnPercent === true) };
+    return { fontFamily: ['sourceHan', 'googleSans', 'system', 'custom'].includes(prefs.fontFamily) ? prefs.fontFamily : 'sourceHan', panelLayout: prefs.panelLayout || 'natural', density: prefs.density || 'compact', panelAnimation: ['none', 'slow', 'fast'].includes(prefs.panelAnimation) ? prefs.panelAnimation : 'fast', panelShadow: ['none', 'subtle', 'rich'].includes(prefs.panelShadow) ? prefs.panelShadow : 'rich', quotaIndicator: prefs.quotaIndicator || 'ring', cacheIndicator: ['ring', 'bar'].includes(prefs.cacheIndicator) ? prefs.cacheIndicator : 'icon', labelCase: prefs.labelCase || 'lowercase', resetFormat: prefs.resetFormat === 'localized' ? 'localized' : 'compact', contextLayout: prefs.contextLayout === 'rows' ? 'rows' : 'columns', turnLayout: prefs.turnLayout === 'rows' ? 'rows' : 'columns', contextMarker: prefs.contextMarker === 'dot' ? 'dot' : 'square', turnMarker: prefs.turnMarker === 'dot' ? 'dot' : 'square', showContextBreakdown: String(prefs.showContextBreakdown !== false), columnLabel: String(prefs.columnLabel !== false), columnValue: String(prefs.columnValue !== false), columnPercent: String(prefs.columnPercent === true) };
   }
   function formatReset(isoStr, prefs = {}, now = Date.now()) {
     if (!isoStr) return '';
@@ -928,7 +931,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     return t;
   }
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return { version: 104, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, compactionPrefix, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, conversationUsageMarkup, renderConversationUsage, ...turnMethods };
+  return { version: 105, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, compactionPrefix, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, conversationUsageMarkup, renderConversationUsage, ...turnMethods };
 }
 
-export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 104) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;
+export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 105) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;

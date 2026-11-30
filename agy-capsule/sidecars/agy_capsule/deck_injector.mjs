@@ -256,17 +256,33 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
           color: var(--secondary-foreground, var(--foreground, #0a0a0c));
           outline: none;
         }
+        :host {
+          --dk-pop-shadow: 0 1px 0 color-mix(in srgb, var(--foreground, #fff) 8%, transparent) inset, 0 16px 36px -10px rgba(0, 0, 0, 0.28), 0 3px 10px -2px rgba(0, 0, 0, 0.16);
+          --dk-pop-anim: dk-pop-in 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        :host([data-panel-shadow="none"]) { --dk-pop-shadow: none; }
+        :host([data-panel-shadow="subtle"]) { --dk-pop-shadow: 0 4px 12px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.06); }
+        :host([data-panel-animation="slow"]) { --dk-pop-anim: dk-pop-in 0.30s cubic-bezier(0.16, 1, 0.3, 1); }
+        :host([data-panel-animation="none"]) { --dk-pop-anim: none; }
+        @keyframes dk-pop-in {
+          from { opacity: 0; transform: translateY(7px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
         .dk-model-options,
         .dk-model-sub,
         .dk-model-tiers,
         .dk-model-tip {
           position: fixed; inset: auto; margin: 0; padding: 4px;
           border-radius: 12px;
-          border: 1px solid color-mix(in srgb, var(--foreground, #fff) 9%, transparent);
+          border: 1px solid color-mix(in srgb, var(--foreground, #fff) 11%, transparent);
           background: var(--card, rgb(19, 19, 23));
-          backdrop-filter: blur(22px);
-          box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground, #fff) 8%, transparent) inset, 0 20px 44px -12px rgba(0, 0, 0, 0.38), 0 3px 10px -2px rgba(0, 0, 0, 0.28);
+          box-shadow: var(--dk-pop-shadow);
           color: var(--foreground, CanvasText);
+        }
+        .dk-model-options:popover-open,
+        .dk-model-sub:popover-open,
+        .dk-model-tiers:popover-open {
+          animation: var(--dk-pop-anim);
         }
         .dk-model-options {
           min-width: 148px; width: max-content; max-width: min(320px, calc(100vw - 12px));
@@ -500,19 +516,26 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
           position: absolute;
           bottom: calc(100% + 8px);
           left: 0;
-          background: var(--card, rgba(20, 20, 22, 0.97));
-          backdrop-filter: blur(22px);
-          border: 1px solid var(--border, rgba(128, 128, 128, 0.18));
+          background: var(--card, rgb(19, 19, 23));
+          border: 1px solid color-mix(in srgb, var(--foreground, #fff) 11%, transparent);
           border-radius: 10px;
           padding: var(--agy-pad-y, 10px) var(--agy-pad-x, 12px);
           max-width: var(--dk-pop-max-width, calc(100vw - 16px));
           overflow-wrap: anywhere;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03);
+          box-shadow: var(--dk-pop-shadow);
           z-index: 999999;
           color: var(--muted-foreground, #8e8e93);
           font-size: 13.5px;
           line-height: 1.35;
           pointer-events: none;
+        }
+        #deck-metrics-strip .dk-grp:hover .dk-pop,
+        #deck-metrics-strip .dk-grp[data-pinned="true"] .dk-pop,
+        #deck-metrics-strip .dk-grp .dk-pop[popover]:popover-open {
+          animation: var(--dk-pop-anim);
+        }
+        @media (prefers-reduced-motion: reduce) {
+          :host { --dk-pop-anim: none; }
         }
         #deck-metrics-strip .dk-grp:hover .dk-pop {
           display: block;
@@ -1623,6 +1646,8 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
     quotaPop.innerHTML = d.quotaHtml;
   }
   presentation.apply(root, d.prefs);
+  host.dataset.panelShadow = root.dataset.panelShadow || 'rich';
+  host.dataset.panelAnimation = root.dataset.panelAnimation || 'fast';
   if (!childAnchor || sideFooter) applyModelQuota();
 
   root._fitPanelHeights = () => {

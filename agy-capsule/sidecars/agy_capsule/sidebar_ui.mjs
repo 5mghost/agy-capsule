@@ -1196,6 +1196,16 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       ['lowercase', 'lowercase', 'aa'],
       ['titlecase', 'titlecase', 'Aa'],
     ])}
+    ${renderPickCard('panelShadow', [
+      ['none', 'shadowNone', '<span data-i18n="shadowNone"></span>'],
+      ['subtle', 'shadowSubtle', '<span data-i18n="shadowSubtle"></span>'],
+      ['rich', 'shadowRich', '<span data-i18n="shadowRich"></span>'],
+    ])}
+    ${renderPickCard('panelAnimation', [
+      ['none', 'animNone', '<span data-i18n="animNone"></span>'],
+      ['slow', 'animSlow', '<span data-i18n="animSlow"></span>'],
+      ['fast', 'animFast', '<span data-i18n="animFast"></span>'],
+    ])}
 
     <div class="settings-scope" data-settings-scope="session" data-i18n="sessionCapsuleSection"></div>
     ${renderPickCard('cacheIndicator', [
@@ -1412,6 +1422,10 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       <div class="metric-help" id="help-native-model-capsule" role="tooltip" data-i18n="nativeModelCapsuleTip"></div>
     </div>
     <div class="setting-card setting-model-card" data-hide-model-tags="${DEFAULT_SETTINGS.hideModelTags}" data-hide-default-effort="${DEFAULT_SETTINGS.hideDefaultEffort}" data-show-model-dots="${DEFAULT_SETTINGS.showModelDots}">
+      <label class="fx-toggle-head" data-setting-card="hoverModelMenu">
+        <span class="setting-label" data-i18n="hoverModelMenu"></span>
+        <input id="setting-hover-model-menu" name="hoverModelMenu" type="checkbox"${DEFAULT_SETTINGS.hoverModelMenu ? ' checked' : ''} />
+      </label>
       <label class="fx-toggle-head" data-setting-card="hideModelTags">
         <span class="setting-label" data-i18n="hideModelTags"></span>
         <input id="setting-hide-model-tags" name="hideModelTags" type="checkbox"${DEFAULT_SETTINGS.hideModelTags ? ' checked' : ''} />
