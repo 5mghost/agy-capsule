@@ -1,8 +1,8 @@
 # Windows 桌宠原型
 
 1. 在仓库根目录运行 `update.bat`。如果之前没安装过，运行 `install.bat`，并在 Antigravity 的插件界面启用 agy-capsule。
-2. 在 Antigravity 桌面端打开一个项目和一条对话。在 agy-capsule 侧栏的 **设置 → 输入框桌宠** 分组里打开 **桌宠（Windows）**。只有 Windows 桌面 App 显示这个开关。桌宠会出现在主显示器，拖住棱镜可以移动。
-3. 点击棱镜展开输入框，确认显示的项目 ID，输入第一条消息并点 **新建对话**。多行输入支持 Ctrl+Enter 发送。若看不到项目 ID，先在项目内打开侧栏。如果宿主版本仍未提供项目 ID，可以在 `~/.gemini/config/config.json` 的 `sidecars["agy-capsule/agy_capsule"].projectId` 设置固定项目 ID，然后重启 Antigravity。
+2. 在 Antigravity 桌面端打开一个项目和一条对话。在 agy-capsule 侧栏的 **设置 → 输入框桌宠** 分组里打开 **桌宠（Windows）**。只有 Windows 桌面 App 显示这个开关。桌宠会出现在主显示器，拖住桌宠可以移动。窗口跟随 Windows 的浅色 / 深色应用主题。
+3. 鼠标移到桌宠上会出现一排图标按钮（新建对话、打开对话、跟随当前对话、隐藏），气泡显示正在跟随的话题和状态。点击桌宠或「新建对话」图标展开输入框，确认显示的项目 ID，输入第一条消息并点 **新建对话**。多行输入支持 Ctrl+Enter 发送。若看不到项目 ID，先在项目内打开侧栏。如果宿主版本仍未提供项目 ID，可以在 `~/.gemini/config/config.json` 的 `sidecars["agy-capsule/agy_capsule"].projectId` 设置固定项目 ID，然后重启 Antigravity。
 4. 切到其他软件或最小化 Antigravity，观察「排队中 → 正在工作 → 已完成」，然后点 **打开对话**。打开具体会话使用现有的桌面调试连接。在已有对话中打开桌宠时，它先跟随选中的对话。从桌宠发起新话题后，它会继续跟踪刚创建的会话，点 **跟随当前对话** 可切回来。
 5. **隐藏** 会关闭桌宠并关掉设置。退出 Antigravity 后悬浮窗也应一起退出。
 

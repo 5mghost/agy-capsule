@@ -10,60 +10,142 @@ function Send-PetAction($data) {
     try { $writer.WriteLine((ConvertTo-Json -InputObject $data -Compress)) } catch { if ($win.IsVisible) { $win.Close() } }
 }
 
-[xml]$xaml = @'
+# Follow Windows' app theme. Colours are filled into the XAML below.
+$light = $true
+try { $light = [int](Get-ItemPropertyValue -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme) -ne 0 } catch { }
+$theme = if ($light) {
+    @{ SURFACE='#FFFFFF'; TEXT='#1F1F24'; SUB='#6E6E78'; LINE='#14000000'; HOVER='#10000000'; FIELD='#F3F3F5'; ACCENT='#1F1F24'; ACCENTFG='#FFFFFF'; SHADOW='0.18' }
+} else {
+    @{ SURFACE='#2C2C31'; TEXT='#F2F2F5'; SUB='#A3A3AD'; LINE='#26FFFFFF'; HOVER='#1CFFFFFF'; FIELD='#36363C'; ACCENT='#F2F2F5'; ACCENTFG='#1F1F24'; SHADOW='0.5' }
+}
+$xamlTemplate = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="agy-capsule Desktop Pet" WindowStyle="None" ResizeMode="NoResize"
         SizeToContent="WidthAndHeight" AllowsTransparency="True" Background="Transparent"
-        Topmost="True" ShowInTaskbar="False" ShowActivated="False">
-  <StackPanel>
-    <Border Name="Face" Width="94" HorizontalAlignment="Left" Background="Transparent"
-            Focusable="True" Cursor="Hand">
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    <DropShadowEffect x:Key="Lift" BlurRadius="22" ShadowDepth="3" Direction="270" Opacity="@@SHADOW@@" Color="#000000"/>
+    <Style x:Key="IconButton" TargetType="Button">
+      <Setter Property="Width" Value="40"/>
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Foreground" Value="@@TEXT@@"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Back" Background="Transparent" CornerRadius="17">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="@@HOVER@@"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Back" Property="Background" Value="@@HOVER@@"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SendButton" TargetType="Button">
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="@@ACCENTFG@@"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Back" Background="@@ACCENT@@" CornerRadius="16">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.3"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <StackPanel Margin="18">
+    <!-- Speech bubble: what the pet is following, and what it is doing. -->
+    <Border Name="Bubble" Background="@@SURFACE@@" CornerRadius="22" Padding="18,10,22,11" MaxWidth="280"
+            HorizontalAlignment="Left" BorderBrush="@@LINE@@" BorderThickness="1" Effect="{StaticResource Lift}" Margin="0,0,0,8">
       <StackPanel>
-        <Grid Width="80" Height="80">
-          <Border Name="Placeholder" Background="#332334" CornerRadius="20" Margin="8">
-            <TextBlock Text="◆" FontSize="39" Foreground="#FF9259"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          </Border>
-          <Image Name="Sprite" Stretch="Uniform"/>
-        </Grid>
-        <Border Name="StatusBadge" Background="#292331" HorizontalAlignment="Center"
-                Padding="8,3" CornerRadius="8" MaxWidth="94">
-          <TextBlock Name="Status" Foreground="#FFF5ED" FontSize="11" TextTrimming="CharacterEllipsis"/>
-        </Border>
+        <TextBlock Name="Title" Foreground="@@TEXT@@" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+          <Ellipse Name="StatusDot" Width="7" Height="7" Margin="0,1,7,0" VerticalAlignment="Center"/>
+          <TextBlock Name="Status" Foreground="@@SUB@@" FontSize="13" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
       </StackPanel>
     </Border>
-    <Border Name="Composer" Width="310" Visibility="Collapsed" Margin="0,6,0,0"
-            Background="#292331" BorderBrush="#614452" BorderThickness="1" CornerRadius="12" Padding="11">
+    <!-- Near-invisible fill: in a layered window fully transparent pixels let the mouse through,
+         which would hide the toolbar while the pointer crosses the gap below the pet. -->
+    <StackPanel Background="#01000000" HorizontalAlignment="Left">
+    <Border Name="Face" Width="80" Height="80" HorizontalAlignment="Left" Margin="64,0,0,0" Background="Transparent"
+            Focusable="True" Cursor="Hand">
+      <Grid>
+        <Border Name="Placeholder" Background="@@FIELD@@" CornerRadius="24" Margin="12">
+          <TextBlock Text="&#x25C6;" FontSize="39" Foreground="#8A6CF0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <Image Name="Sprite" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+      </Grid>
+    </Border>
+    <!-- Pill toolbar under the pet; it keeps its space so the window does not jump on hover. -->
+    <Border Name="Toolbar" Background="@@SURFACE@@" CornerRadius="21" Padding="4" HorizontalAlignment="Left" Margin="28,6,0,0"
+            BorderBrush="@@LINE@@" BorderThickness="1" Effect="{StaticResource Lift}" Opacity="0" IsHitTestVisible="False">
+      <StackPanel Orientation="Horizontal">
+        <Button Name="Compose" Style="{StaticResource IconButton}" Content="&#xE70F;"/>
+        <Rectangle Width="1" Margin="2,9" Fill="@@LINE@@"/>
+        <Button Name="Open" Style="{StaticResource IconButton}" Content="&#xE8A7;"/>
+        <Button Name="Follow" Style="{StaticResource IconButton}" Content="&#xE895;"/>
+        <Rectangle Width="1" Margin="2,9" Fill="@@LINE@@"/>
+        <Button Name="Hide" Style="{StaticResource IconButton}" Content="&#xE921;"/>
+      </StackPanel>
+    </Border>
+    </StackPanel>
+    <!-- Composer card for a new chat. -->
+    <Border Name="Composer" Width="330" Visibility="Collapsed" Margin="0,10,0,0" Background="@@SURFACE@@"
+            BorderBrush="@@LINE@@" BorderThickness="1" CornerRadius="18" Padding="14,12,12,12" Effect="{StaticResource Lift}">
       <StackPanel>
-        <TextBlock Name="Target" Foreground="#F0CFC4" TextWrapping="Wrap" Margin="0,0,0,6"/>
-        <TextBox Name="Prompt" MinHeight="60" MaxHeight="130" MaxLength="4000" AcceptsReturn="True"
-                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="6"
-                 AutomationProperties.Name="First message"/>
-        <WrapPanel Margin="0,8,0,0">
-          <WrapPanel.Resources>
-            <Style TargetType="Button"><Setter Property="Padding" Value="7,4"/><Setter Property="Margin" Value="0,0,5,4"/></Style>
-          </WrapPanel.Resources>
-          <Button Name="Send"/>
-          <Button Name="Open"/>
-          <Button Name="Follow"/>
-          <Button Name="Hide"/>
-        </WrapPanel>
-        <TextBlock Name="Feedback" Foreground="#FFD5C7" TextWrapping="Wrap"/>
+        <TextBlock Name="Target" Foreground="@@SUB@@" FontSize="12" TextTrimming="CharacterEllipsis" Margin="2,0,0,6"/>
+        <Grid>
+          <TextBlock Name="PromptHint" Foreground="@@SUB@@" FontSize="14" Margin="4,3,0,0" IsHitTestVisible="False"/>
+          <TextBox Name="Prompt" MinHeight="54" MaxHeight="140" MaxLength="4000" AcceptsReturn="True" TextWrapping="Wrap"
+                   VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0" Foreground="@@TEXT@@"
+                   CaretBrush="@@TEXT@@" FontSize="14" Padding="0,2,0,0" AutomationProperties.Name="First message"/>
+        </Grid>
+        <Grid Margin="0,8,0,0">
+          <TextBlock Name="Feedback" Foreground="@@SUB@@" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,44,0"/>
+          <Button Name="Send" Style="{StaticResource SendButton}" Content="&#xE74A;" HorizontalAlignment="Right"/>
+        </Grid>
       </StackPanel>
     </Border>
   </StackPanel>
 </Window>
 '@
+$xamlText = $xamlTemplate
+foreach ($key in $theme.Keys) { $xamlText = $xamlText.Replace('@@' + $key + '@@', $theme[$key]) }
+[xml]$xaml = $xamlText
 $win = [System.Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $face = $win.FindName('Face')
 $sprite = $win.FindName('Sprite')
 $placeholder = $win.FindName('Placeholder')
+$bubble = $win.FindName('Bubble')
+$title = $win.FindName('Title')
 $status = $win.FindName('Status')
-$badge = $win.FindName('StatusBadge')
+$statusDot = $win.FindName('StatusDot')
+$toolbar = $win.FindName('Toolbar')
 $composer = $win.FindName('Composer')
 $target = $win.FindName('Target')
 $prompt = $win.FindName('Prompt')
+$promptHint = $win.FindName('PromptHint')
+$compose = $win.FindName('Compose')
 $send = $win.FindName('Send')
 $open = $win.FindName('Open')
 $follow = $win.FindName('Follow')
@@ -72,8 +154,8 @@ $feedback = $win.FindName('Feedback')
 
 $strings = @{
     en = @{
-        idle='Idle'; unknown='Checking'; queued='Queued'; running='Working'; completed='Done'; failed='Failed'; interrupted='Interrupted'
-        send='New chat'; open='Open chat'; follow='Follow selected'; hide='Hide'; target='Project · '
+        idle='Idle'; unknown='Checking…'; queued='Queued'; running='Thinking'; completed='Done'; failed='Something went wrong'; interrupted='Stopped'
+        send='Send (Ctrl+Enter)'; compose='New chat'; open='Open chat'; follow='Follow selected chat'; hide='Hide'; target='Project · '; current='Current chat'; hint='Ask anything…'
         noProject='Open the agy-capsule sidebar in a project to set the target.'
         sending='Starting a chat…'; unconfirmed='Could not confirm the send. Check Antigravity before trying again.'
         projectChanged='The project changed. Check the target and send again.'
@@ -81,8 +163,8 @@ $strings = @{
         openUnavailable='Could not open that chat. Check the Antigravity window and its debugging connection.'
     }
     'zh-CN' = @{
-        idle='空闲'; unknown='等待状态'; queued='排队中'; running='正在工作'; completed='已完成'; failed='失败'; interrupted='已中断'
-        send='新建对话'; open='打开对话'; follow='跟随当前对话'; hide='隐藏'; target='项目 · '
+        idle='空闲'; unknown='正在确认…'; queued='排队中'; running='正在思考'; completed='已完成'; failed='出错了'; interrupted='已中断'
+        send='发送（Ctrl+Enter）'; compose='新建对话'; open='打开对话'; follow='跟随当前对话'; hide='隐藏'; target='项目 · '; current='当前对话'; hint='想做点什么？'
         noProject='请在项目中打开 agy-capsule 侧栏，以确定发送目标。'
         sending='正在新建对话…'; unconfirmed='未能确认消息是否发出，请先到 Antigravity 检查。'
         projectChanged='项目已切换，请确认目标后再发送。'
@@ -90,8 +172,8 @@ $strings = @{
         openUnavailable='未能打开该对话，请检查 Antigravity 窗口及调试连接。'
     }
     'zh-TW' = @{
-        idle='閒置'; unknown='等待狀態'; queued='排隊中'; running='正在工作'; completed='已完成'; failed='失敗'; interrupted='已中斷'
-        send='新增對話'; open='開啟對話'; follow='跟隨目前對話'; hide='隱藏'; target='專案 · '
+        idle='閒置'; unknown='正在確認…'; queued='排隊中'; running='正在思考'; completed='已完成'; failed='出錯了'; interrupted='已中斷'
+        send='傳送（Ctrl+Enter）'; compose='新增對話'; open='開啟對話'; follow='跟隨目前對話'; hide='隱藏'; target='專案 · '; current='目前對話'; hint='想做點什麼？'
         noProject='請在專案中開啟 agy-capsule 側欄，以選定傳送目標。'
         sending='正在新增對話…'; unconfirmed='無法確認訊息是否送出，請先到 Antigravity 檢查。'
         projectChanged='專案已切換，請確認目標後再傳送。'
@@ -156,26 +238,39 @@ $frameTimer.Add_Tick({
     $sprite.Source = $script:frames[$script:frameIndex]
 })
 
+$brush = { param($hex) [System.Windows.Media.BrushConverter]::new().ConvertFromString($hex) }
+function Update-Chrome {
+    # The toolbar shows while the pointer is over the pet or the composer is open.
+    $show = $win.IsMouseOver -or $composer.Visibility -eq 'Visible'
+    $toolbar.Opacity = if ($show) { 1 } else { 0 }
+    $toolbar.IsHitTestVisible = $show
+    # The bubble stays while something is happening; when idle it only appears on hover.
+    $bubble.Visibility = if ($script:view.state -notin 'idle', 'unknown' -or $show) { 'Visible' } else { 'Hidden' }
+}
 function Refresh-Pet {
     $status.Text = $script:labels[$script:view.state]
+    $title.Text = if ($script:view.title) { $script:view.title } else { $script:labels.current }
     $face.ToolTip = $status.Text
-    $badgeColor = switch ($script:view.state) {
-        'running' { '#623C28' }
-        'queued' { '#60451A' }
-        'completed' { '#245148' }
-        'failed' { '#773440' }
-        default { '#292331' }
-    }
-    $badge.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString($badgeColor)
+    $statusDot.Fill = & $brush $(switch ($script:view.state) {
+        'running' { '#3B82F6' }
+        'queued' { '#F59E0B' }
+        'completed' { '#22C55E' }
+        'failed' { '#EF4444' }
+        default { '#A0A0AA' }
+    })
     $target.Text = if ($script:view.projectId) { $script:labels.target + $script:view.projectId } else { $script:labels.noProject }
-    $send.Content = $script:labels.send
-    $open.Content = $script:labels.open
-    $follow.Content = $script:labels.follow
-    $hide.Content = $script:labels.hide
+    $promptHint.Text = $script:labels.hint
+    $promptHint.Visibility = if ($prompt.Text.Length) { 'Collapsed' } else { 'Visible' }
+    $compose.ToolTip = $script:labels.compose
+    $send.ToolTip = $script:labels.send
+    $open.ToolTip = $script:labels.open
+    $follow.ToolTip = $script:labels.follow
+    $hide.ToolTip = $script:labels.hide
     $send.IsEnabled = -not $script:busy -and [bool]$script:view.projectId
     $open.IsEnabled = -not $script:busy -and $script:view.canOpen
     $follow.Visibility = if ($script:view.pinned) { 'Visible' } else { 'Collapsed' }
     $feedback.Text = if ($script:notice) { $script:labels[$script:notice] } else { '' }
+    Update-Chrome
     Show-Sprite $script:view.state
 }
 function Toggle-Composer {
@@ -223,19 +318,23 @@ $face.Add_MouseLeftButtonUp({
     $script:dragStart = $null
     $overFace = $face.IsMouseOver
     $face.ReleaseMouseCapture()
-    if ($overFace) { Toggle-Composer }
+    if ($overFace) { Toggle-Composer; Update-Chrome }
 })
 $face.Add_LostMouseCapture({ $script:dragStart = $null })
 $face.Add_KeyDown({ param($sender, $e) if ($e.Key -in 'Enter', 'Space') { Toggle-Composer; $e.Handled = $true } })
 $win.Add_PreviewKeyDown({
     param($sender, $e)
-    if ($composer.IsVisible -and $e.Key -eq 'Escape') { Toggle-Composer; $e.Handled = $true }
+    if ($composer.IsVisible -and $e.Key -eq 'Escape') { Toggle-Composer; Update-Chrome; $e.Handled = $true }
     if ($composer.IsVisible -and $e.Key -eq 'Enter' -and [System.Windows.Input.Keyboard]::Modifiers -eq 'Control') {
         Start-Chat
         $e.Handled = $true
     }
 })
 $send.Add_Click({ Start-Chat })
+$compose.Add_Click({ Toggle-Composer; Update-Chrome })
+$prompt.Add_TextChanged({ $promptHint.Visibility = if ($prompt.Text.Length) { 'Collapsed' } else { 'Visible' } })
+$win.Add_MouseEnter({ Update-Chrome })
+$win.Add_MouseLeave({ Update-Chrome })
 $open.Add_Click({ Send-PetAction @{action='open'} })
 $follow.Add_Click({ Send-PetAction @{action='follow'} })
 $hide.Add_Click({ $win.Close() })
@@ -271,8 +370,8 @@ $win.Add_Closed({
     [System.Windows.Threading.Dispatcher]::CurrentDispatcher.BeginInvokeShutdown('Background')
 })
 $work = [System.Windows.SystemParameters]::WorkArea
-$win.Left = [Math]::Max($work.Left, $work.Right - 336)
-$win.Top = [Math]::Max($work.Top, $work.Bottom - 240)
+$win.Left = [Math]::Max($work.Left, $work.Right - 380)
+$win.Top = [Math]::Max($work.Top, $work.Bottom - 300)
 Refresh-Pet
 $pipeTimer.Start()
 $win.Show()

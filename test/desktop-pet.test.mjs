@@ -56,7 +56,7 @@ test('pet targets the displayed project, tracks its new chat, and closes with th
   pet.sync();
   pet.sync();
   assert.equal(launches, 1);
-  assert.deepEqual(received, [{ state: 'running', projectId: 'project-a', canOpen: true, pinned: false, language: 'zh-CN' }]);
+  assert.deepEqual(received, [{ state: 'running', projectId: 'project-a', canOpen: true, pinned: false, title: '', language: 'zh-CN' }]);
   function action(data) { child.stdout.write(JSON.stringify(data) + '\n'); }
   context.projectId = 'project-b';
   action({ action: 'send', projectId: 'project-a', message: 'wrong project' });
@@ -71,6 +71,7 @@ test('pet targets the displayed project, tracks its new chat, and closes with th
   assert.equal(received.at(-2).result, 'sent');
   assert.equal(received.at(-1).state, 'queued');
   assert.equal(received.at(-1).pinned, true);
+  assert.equal(received.at(-1).title, '--model example', 'the bubble shows the first line of the started prompt');
   states.set(created, 'completed');
   pet.sync();
   assert.equal(received.at(-1).state, 'completed');

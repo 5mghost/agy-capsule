@@ -71,7 +71,7 @@ export function createDesktopPet({
     let result;
     try {
       const id = conversationIdOf(await newConversation(message, projectId));
-      if (id) tracked = { id, anchor: conversationId };
+      if (id) tracked = { id, anchor: conversationId, title: message.split('\n')[0].slice(0, 80) };
       result = id ? 'sent' : 'unconfirmed';
     } catch {
       result = 'unconfirmed';
@@ -133,6 +133,8 @@ export function createDesktopPet({
       projectId: isProjectId(projectId) ? projectId : '',
       canOpen: isConversationId(id),
       pinned: !!tracked,
+      // Shown in the speech bubble: the first line of the prompt the pet started.
+      title: tracked?.title || '',
       language: prefs.settingsLanguage,
     };
     const key = JSON.stringify(state);
