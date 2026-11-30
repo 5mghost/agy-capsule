@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'no
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-export const DEFAULT_SETTINGS = Object.freeze({ language: 'en', settingsLanguage: 'zh-CN', fontFamily: 'sourceHan', customLatinFont: '', customCjkFont: '', panelLayout: 'natural', density: 'compact', quotaIndicator: 'ring', cacheIndicator: 'icon', labelCase: 'lowercase', resetFormat: 'compact', contextLayout: 'columns', turnLayout: 'columns', contextMarker: 'square', turnMarker: 'square', showContextBreakdown: true, columnLabel: true, columnValue: true, columnPercent: false, columnOrder: 'label,value,percent', highlightActiveModel: false, modelEffortPicker: false, showEffortBar: false, hideModelTags: false, hideDefaultEffort: false, customizeModelList: false, hiddenModels: Object.freeze([]), hideUnavailableQuota: true, showCacheHitInFooter: false, showCacheWarnings: true, cacheWarnMin: 3, cacheColdMin: 4, showContextWarnings: true, contextWarnPct: 75, contextCriticalPct: 90, showRequestErrors: true, notifyCdpRestart: true, showSideChatCapsules: false, notifyUpdates: true, showSpeed: true, speedAnimation: false, showRequestMetrics: true, showTurnMetrics: false, showQueueWarnings: true, queueWarnSec: 30, showUsageActivity: false, showModelUsage: false, themeColor: 'blue', customBubbleColorEnabled: false, effortMotion: 'fast', effortTicks: 'highlight', showModelDots: true, effortTheme: 'auto', geminiTheme: 'physical', claudeTheme: 'matrix', codexTheme: 'nebula', orchestratorMode: 'follow', orchestrator3dStyle: 'helix', orchestratorIcon: 'prism' });
+export const DEFAULT_SETTINGS = Object.freeze({ language: 'en', settingsLanguage: 'zh-CN', fontFamily: 'sourceHan', customLatinFont: '', customCjkFont: '', panelLayout: 'natural', density: 'compact', quotaIndicator: 'ring', cacheIndicator: 'icon', labelCase: 'lowercase', resetFormat: 'compact', contextLayout: 'columns', turnLayout: 'columns', contextMarker: 'square', turnMarker: 'square', showContextBreakdown: true, columnLabel: true, columnValue: true, columnPercent: false, columnOrder: 'label,value,percent', highlightActiveModel: false, modelEffortPicker: false, showEffortBar: false, hideModelTags: false, hideDefaultEffort: false, customizeModelList: false, hiddenModels: Object.freeze([]), hideUnavailableQuota: true, showCacheHitInFooter: false, cacheHitDecimal: false, showCacheWarnings: true, cacheWarnMin: 3, cacheColdMin: 4, showContextWarnings: true, contextWarnPct: 75, contextCriticalPct: 90, showRequestErrors: true, notifyCdpRestart: true, showSideChatCapsules: false, notifyUpdates: true, showSpeed: true, speedAnimation: false, showRequestMetrics: true, showAvgTps: false, showTurnMetrics: false, showCompactionCount: false, showConversationUsage: false, showQueueWarnings: true, queueWarnSec: 30, showUsageActivity: false, showModelUsage: false, themeColor: 'blue', customBubbleColorEnabled: false, effortMotion: 'fast', effortTicks: 'highlight', showModelDots: true, effortTheme: 'auto', geminiTheme: 'physical', claudeTheme: 'matrix', codexTheme: 'nebula', orchestratorMode: 'follow', orchestrator3dStyle: 'helix', orchestratorIcon: 'prism' });
 const choices = {
   language: ['en', 'zh-CN', 'zh-TW'],
   settingsLanguage: ['en', 'zh-CN', 'zh-TW'],
@@ -30,6 +30,7 @@ const choices = {
   highlightActiveModel: [true, false],
   hideUnavailableQuota: [true, false],
   showCacheHitInFooter: [true, false],
+  cacheHitDecimal: [true, false],
   showCacheWarnings: [true, false],
   showContextWarnings: [true, false],
   showRequestErrors: [true, false],
@@ -39,7 +40,10 @@ const choices = {
   showSpeed: [true, false],
   speedAnimation: [true, false],
   showRequestMetrics: [true, false],
+  showAvgTps: [true, false],
   showTurnMetrics: [true, false],
+  showCompactionCount: [true, false],
+  showConversationUsage: [true, false],
   showQueueWarnings: [true, false],
   showUsageActivity: [true, false],
   showModelUsage: [true, false],

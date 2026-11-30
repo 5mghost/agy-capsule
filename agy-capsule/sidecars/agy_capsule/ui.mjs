@@ -56,7 +56,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: 'Statistics', sidebarSettings: 'Settings', sidebarFx: 'Models', sidebarNavigation: 'Sidebar view',
       settingsLanguage: 'Settings language', modelEffortPicker: 'Enhanced model capsule', nativeModelCapsule: 'Revert to native model capsule', nativeModelCapsuleTip: 'Reverting temporarily disables all features on this page.', hideModelTags: 'Hide model tags', hideDefaultEffort: 'Hide default effort', customizeModelList: 'Customize models', modelPickerEmpty: 'Enable the footer capsule and open an existing conversation to list its models.', modelPickerUnconfirmed: 'Selection unconfirmed. Check the native menu.', highlightActiveModel: 'Highlight active model', childRequestModel: 'Model used in the last request',
       hideUnavailableQuota: 'Hide absent quota windows',
-      showCacheHitInFooter: 'Cache hit rate',
+      showCacheHitInFooter: 'Cache hit rate', cacheHitDecimal: '1 decimal', compactionPrefix: '{n} comp · ', avgSpeedLabel: 'Session avg', showAvgTps: 'Session avg', showCompactionCount: 'Compaction count', showConversationUsage: 'Session usage', avgSpeedTip: 'Weighted average output speed across measured requests in this session (± standard deviation).', convUsageLabel: 'This chat', convUsageRequests: '{n} reqs', usageUncached: 'Uncached', usageCacheRead: 'Cache read', usageOutput: 'Output',
       cacheHitRate: 'Cache hit rate',
       showCacheWarnings: 'Cache expiry alert',
       cacheWarnMin: 'Yellow alert (min)', cacheColdMin: 'Red alert (min)',
@@ -200,7 +200,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: '统计', sidebarSettings: '设置', sidebarFx: '模型', sidebarNavigation: 'Sidebar 页面',
       settingsLanguage: '设置语言', modelEffortPicker: '优化模型胶囊', nativeModelCapsule: '退回原生模型胶囊', nativeModelCapsuleTip: '退回后本页所有功能均暂时失效', hideModelTags: '隐藏模型标签', hideDefaultEffort: '隐藏默认强度', customizeModelList: '定制模型列表', modelPickerEmpty: '请启用底栏胶囊并打开已有对话，以列出该对话可用的模型。', modelPickerUnconfirmed: '尚未确认切换，请查看原生菜单。', highlightActiveModel: '突出当前模型', childRequestModel: '最近一次请求使用的模型',
       hideUnavailableQuota: '隐藏不存在的配额',
-      showCacheHitInFooter: '缓存命中率',
+      showCacheHitInFooter: '缓存命中率', cacheHitDecimal: '保留一位小数', compactionPrefix: '{n} 压 · ', avgSpeedLabel: '全对话平均', showAvgTps: '全对话均值', showCompactionCount: '显示压缩轮数', showConversationUsage: '全对话累计', avgSpeedTip: '本对话所有已测请求的加权平均生成速度（± 标准差）。', convUsageLabel: '全对话累计', convUsageRequests: '{n} 次', usageUncached: '非缓存输入', usageCacheRead: '缓存输入', usageOutput: '输出',
       cacheHitRate: '缓存命中率',
       showCacheWarnings: '缓存过期提醒',
       cacheWarnMin: '变黄时间（分钟）', cacheColdMin: '变红时间（分钟）',
@@ -344,7 +344,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
       sidebarStats: '統計', sidebarSettings: '設定', sidebarFx: '模型', sidebarNavigation: 'Sidebar 頁面',
       settingsLanguage: '設定語言', modelEffortPicker: '最佳化模型膠囊', nativeModelCapsule: '退回原生模型膠囊', nativeModelCapsuleTip: '退回後本頁所有功能均暫時失效', hideModelTags: '隱藏模型標籤', hideDefaultEffort: '隱藏預設強度', customizeModelList: '自訂模型清單', modelPickerEmpty: '請啟用底欄膠囊並開啟已有對話，以列出該對話可用的模型。', modelPickerUnconfirmed: '尚未確認切換，請查看原生選單。', highlightActiveModel: '突出目前模型', childRequestModel: '最近一次請求使用的模型',
       hideUnavailableQuota: '隱藏不存在的配額',
-      showCacheHitInFooter: '快取命中率',
+      showCacheHitInFooter: '快取命中率', cacheHitDecimal: '保留一位小數', compactionPrefix: '{n} 壓 · ', avgSpeedLabel: '全對話平均', showAvgTps: '全對話均值', showCompactionCount: '顯示壓縮輪數', showConversationUsage: '全對話累計', avgSpeedTip: '本對話所有已測請求的加權平均生成速度（± 標準差）。', convUsageLabel: '全對話累計', convUsageRequests: '{n} 次', usageUncached: '非快取輸入', usageCacheRead: '快取輸入', usageOutput: '輸出',
       cacheHitRate: '快取命中率',
       showCacheWarnings: '快取過期提醒',
       cacheWarnMin: '變黃時間（分鐘）', cacheColdMin: '變紅時間（分鐘）',
@@ -508,7 +508,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
   function cacheView(data = {}, prefs = {}, nowMs = Date.now()) {
     const ctx = data.contextTokens || 0;
     const cached = data.cachedIn || 0;
-    const hitPct = ctx > 0 ? Math.round((cached / ctx) * 100) : 0;
+    const hitPct = ctx > 0 ? ((cached / ctx) * 100).toFixed(prefs?.cacheHitDecimal === true ? 1 : 0) : '0';
     const warn = prefs?.showCacheWarnings !== false;
     const { warnSec, coldSec } = cacheThresholds(prefs);
     const indicator = ['ring', 'bar'].includes(prefs?.cacheIndicator) ? prefs.cacheIndicator : 'icon';
@@ -783,9 +783,9 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     };
   }
   function generationMarkup() {
-    return `<div data-generation-group="request"><div class="generation-grid"><div class="generation-row" data-generation-row="timing"><span>TTFT</span><span data-generation="timing">—</span></div><div class="generation-row" data-generation-row="speed"><span data-generation="speed">—</span></div></div></div>`;
+    return `<div data-generation-group="request"><div class="generation-grid"><div class="generation-row" data-generation-row="timing"><span>TTFT</span><span data-generation="timing">—</span></div><div class="generation-row" data-generation-row="speed"><span data-generation="speed">—</span></div></div><div class="generation-row generation-avg-row" data-generation-row="avg" hidden><span data-i18n="avgSpeedLabel">Avg</span><span data-generation="avg">—</span></div></div>`;
   }
-  function renderGeneration(root, generation, labels, prefs = {}) {
+  function renderGeneration(root, generation, labels, prefs = {}, avgSpeed = null) {
     const view = generationText(generation || {}, labels);
     for (const key of ['timing', 'speed']) {
       for (const node of root.querySelectorAll(`[data-generation="${key}"]`)) {
@@ -798,8 +798,55 @@ export function createPresentation(turnFactory = createTurnPresentation) {
         row.title = view[key + 'Title'];
       }
     }
+    const avgValid = prefs?.showAvgTps !== false && avgSpeed && Number.isFinite(avgSpeed.avgTps) && avgSpeed.avgTps > 0;
+    const avgText = avgValid
+      ? (Number.isFinite(avgSpeed.tpsStdDev) && avgSpeed.measuredRequests >= 2
+          ? `${avgSpeed.avgTps.toFixed(1)} ± ${avgSpeed.tpsStdDev.toFixed(1)} tok/s`
+          : `${avgSpeed.avgTps.toFixed(1)} tok/s`)
+      : '—';
+    const avgTitle = labels?.avgSpeedTip || '';
+    for (const node of root.querySelectorAll('[data-generation="avg"]')) {
+      if (node.textContent !== avgText) node.textContent = avgText;
+      if (node.title !== avgTitle) node.title = avgTitle;
+    }
+    for (const row of root.querySelectorAll('[data-generation-row="avg"]')) {
+      row.hidden = !avgValid;
+      row.title = avgTitle;
+    }
     for (const block of root.querySelectorAll('[data-generation-block]')) block.hidden = prefs.showRequestMetrics === false || !generation || generation.requestIndex == null;
     return view;
+  }
+  function compactionPrefix(count, labels = dictionaries.en, prefs = {}) {
+    if (prefs?.showCompactionCount === false) return '';
+    const n = Number(count);
+    if (!Number.isInteger(n) || n <= 0) return '';
+    return String(labels?.compactionPrefix || '{n} comp · ').replace('{n}', String(n));
+  }
+  function conversationUsageMarkup() {
+    return `<div class="conv-usage-block" data-conv-usage-block hidden><div class="conv-usage-head"><span class="conv-usage-label"><span data-i18n="convUsageLabel"></span> <span class="conv-usage-reqs" data-conv-usage="reqs"></span></span><span class="conv-usage-total" data-conv-usage="total">—</span></div><div class="conv-usage-bar" aria-hidden="true"><span class="cu-seg cu-read" data-conv-seg="cacheRead"></span><span class="cu-seg cu-uncached" data-conv-seg="uncached"></span><span class="cu-seg cu-out" data-conv-seg="output"></span></div></div>`;
+  }
+  function renderConversationUsage(root, usage, labels = dictionaries.en, prefs = {}) {
+    const valid = Boolean(prefs?.showConversationUsage !== false && usage && Number.isFinite(usage.total) && usage.total > 0 && usage.requests > 0);
+    for (const block of root.querySelectorAll('[data-conv-usage-block]')) {
+      block.hidden = !valid;
+      if (!valid) continue;
+      const reqNode = block.querySelector('[data-conv-usage="reqs"]');
+      const totalNode = block.querySelector('[data-conv-usage="total"]');
+      const reqText = '(' + String(labels?.convUsageRequests || '{n} reqs').replace('{n}', String(usage.requests)) + ')';
+      const totalText = formatTokens(usage.total);
+      if (reqNode && reqNode.textContent !== reqText) reqNode.textContent = reqText;
+      if (totalNode && totalNode.textContent !== totalText) totalNode.textContent = totalText;
+      const barTotal = (usage.cacheRead || 0) + (usage.uncached || 0) + (usage.output || 0) || 1;
+      for (const k of ['cacheRead', 'uncached', 'output']) {
+        const seg = block.querySelector(`[data-conv-seg="${k}"]`);
+        if (seg) seg.style.width = ((usage[k] || 0) / barTotal * 100).toFixed(2) + '%';
+      }
+      block.title = [
+        `${labels.usageCacheRead || 'Cache read'}: ${formatTokens(usage.cacheRead)}`,
+        `${labels.usageUncached || 'Uncached'}: ${formatTokens(usage.uncached)}`,
+        `${labels.usageOutput || 'Output'}: ${formatTokens(usage.output)}`,
+      ].join('\n');
+    }
   }
   const FONT_STACKS = {
     sourceHan: '"Noto Sans SC", "Source Han Sans CN", "思源黑体 CN", "Source Han Sans SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif',
@@ -881,7 +928,7 @@ export function createPresentation(turnFactory = createTurnPresentation) {
     return t;
   }
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  return { version: 104, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, ...turnMethods };
+  return { version: 104, dictionaries, locale, systemLocale, apply, appearance, resolveFontStack, formatReset, escapeHtml, formatTokens, cacheThresholds, contextThresholds, compactionPrefix, makeCacheRingSvg, cacheTooltip, cacheView, contextBreakdown, contextTooltips, renderContextTooltips, quotaTooltip, applyQuotaTooltips, quotaColor, makeRingSvg, formatGroupTitle, formatBucketLabel, activeGroupColor, quotaView, quotaStaleNote, alertView, renderAlerts, generationText, generationMarkup, renderGeneration, conversationUsageMarkup, renderConversationUsage, ...turnMethods };
 }
 
 export const getPresentationScript = () => `if (globalThis.__agyCapsulePresentation?.version !== 104) globalThis.__agyCapsulePresentation = (${createPresentation.toString()})(${createTurnPresentation.toString()});`;

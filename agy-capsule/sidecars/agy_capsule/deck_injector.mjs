@@ -779,6 +779,19 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
         #deck-metrics-strip .dk-list { row-gap: var(--agy-row-gap); }
         #deck-metrics-strip .dk-cache-bar { padding-bottom: var(--agy-section-gap); margin-bottom: var(--agy-section-gap); }
         #deck-metrics-strip .dk-generation { margin-top: var(--agy-section-gap); padding-top: var(--agy-section-gap); }
+        #deck-metrics-strip .generation-avg-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: var(--agy-row-gap); font-size: 13.5px; color: var(--muted-foreground, #8e8e93); }
+        #deck-metrics-strip .generation-avg-row[hidden] { display: none; }
+        #deck-metrics-strip .generation-avg-row > span:last-child { color: color-mix(in srgb, var(--foreground, #18181b) 88%, transparent); font-weight: 500; font-variant-numeric: tabular-nums; }
+        #deck-metrics-strip .conv-usage-block { margin-top: var(--agy-section-gap); padding-top: var(--agy-section-gap); border-top: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.22)) 65%, transparent); font-size: 13.5px; }
+        #deck-metrics-strip .conv-usage-block[hidden] { display: none; }
+        #deck-metrics-strip .conv-usage-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+        #deck-metrics-strip .conv-usage-label { color: var(--muted-foreground, #8e8e93); }
+        #deck-metrics-strip .conv-usage-total { font-weight: 500; font-variant-numeric: tabular-nums; }
+        #deck-metrics-strip .conv-usage-bar { display: flex; gap: 1px; height: 4px; border-radius: 99px; overflow: hidden; background: rgba(142,142,147,.18); }
+        #deck-metrics-strip .cu-seg { height: 100%; }
+        #deck-metrics-strip .cu-read { background: #93c5fd; }
+        #deck-metrics-strip .cu-uncached { background: #1d4ed8; }
+        #deck-metrics-strip .cu-out { background: #e86a24; }
         #deck-metrics-strip [data-generation-block]:not([hidden]) + [data-turn-metrics-block] { border-top: 0; padding-top: 0; margin-top: var(--agy-section-gap); }
         #deck-metrics-strip .generation-heading { margin-bottom: var(--agy-row-gap); }
         #deck-metrics-strip .dk-q-group { margin: 0; }
@@ -872,6 +885,7 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
             ${presentation.generationMarkup()}
           </div>
           ${presentation.turnMetricsMarkup('dk-generation')}
+          ${presentation.conversationUsageMarkup()}
           </div>
         </div>
       </div>
@@ -1138,8 +1152,15 @@ function pageMount(d, childAnchor = null, mainOptions = null) {
     root.querySelector('[data-el="rowCacheHit"]').title = presentation.cacheTooltip(d.cache, labels, Date.now(), d.prefs);
   };
   root._refreshCacheTooltip();
-  presentation.renderGeneration(root.querySelector('.dk-ctx-pop'), d.generation, labels, d.prefs);
+  const ctxPop = root.querySelector('.dk-ctx-pop');
+  presentation.renderGeneration(ctxPop, d.generation, labels, d.prefs, { avgTps: d.avgTps, tpsStdDev: d.tpsStdDev, measuredRequests: d.measuredSpeedRequests });
   presentation.renderTurnMetrics(root, d.turnMetrics, labels, d.prefs);
+  presentation.renderConversationUsage(ctxPop, d.conversationUsage, labels, d.prefs);
+  const usedFracEl = root.querySelector('[data-k="usedFrac"]');
+  if (usedFracEl) {
+    const fracText = presentation.compactionPrefix(d.compactionCount, labels, d.prefs) + d.usedFrac;
+    if (usedFracEl.textContent !== fracText) usedFracEl.textContent = fracText;
+  }
   // A child can execute again without changing either the URL or transcript.
   // Activity and the last completed request's speed are independent signals.
   const turnKey = location.pathname + ':' + ((childAnchor && !sideFooter ? d.turnSpeed?.executionId : d.turnSpeed?.userStepIndex) ?? 'none');
@@ -1673,6 +1694,11 @@ function toView(d) {
     prefs: d.prefs || { language: 'en' },
     requestTimingAvailable: d.requestTimingAvailable !== false,
     generation: d.requestTimingAvailable === false ? null : (d.generation || null),
+    avgTps: d.avgTps ?? null,
+    tpsStdDev: d.tpsStdDev ?? null,
+    measuredSpeedRequests: d.measuredSpeedRequests || 0,
+    compactionCount: d.compactionCount || 0,
+    conversationUsage: d.conversationUsage || null,
     turnSpeed: d.turnSpeed || null,
     turnQueue: d.turnQueue || null,
     turnMetrics: d.turnMetrics || null,

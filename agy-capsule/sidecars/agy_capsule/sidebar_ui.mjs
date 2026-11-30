@@ -28,7 +28,7 @@ const PV_CARD_PREVIEW = {
     <span class="pv-pill pv-hq-pill"><span class="pv-hq-miss">${PV_SVG.clock}<span>--%</span></span><span class="pv-hq-keep">${PV_SVG.cal}<span>85%</span></span></span>
     <span class="pv-pill pv-hq-pill"><span class="pv-hq-zero">${PV_SVG.clock}<span>0%</span></span><span class="pv-hq-keep">${PV_SVG.cal}<span>85%</span></span></span>
   </div>`,
-  showCacheHitInFooter: `<span class="pv-pill">${PV_SVG.db}<span>42%</span><span class="pv-cache-hit-value">· <span data-i18n="cache">Cache</span> 78%</span></span>`,
+  showCacheHitInFooter: `<span class="pv-pill">${PV_SVG.db}<span>42%</span><span class="pv-cache-hit-value">· <span data-i18n="cache">Cache</span> <span data-cache-hit-pv>78%</span></span></span>`,
   showCacheWarnings: `<div class="pv-cache-warn">
     <span class="pv-pill pv-ca-1">${PV_SVG.db}<span data-cache-pv="fresh">&lt;3m</span></span>
     <span class="pv-pill pv-ca-2">${PV_SVG.db}<span data-cache-pv="warn">3m+</span></span>
@@ -50,8 +50,13 @@ const PV_CARD_PREVIEW = {
     <span class="pv-pill pv-pill-queue">${PV_SVG.clock}<span data-queue-pv>×2 30s</span></span>
   </div>`,
   showRequestMetrics: `<div class="pv-req-line">
-    <div class="pv-pill pv-req-pill"><span>TTFT 1.0s–3.0s</span><span><b>100.0 tok/s</b></span></div>
+    <div class="pv-pill pv-req-pill pv-req-box">
+      <div class="pv-req-top"><span>TTFT 1.0s–3.0s</span><span><b>100.0 tok/s</b></span></div>
+      <div class="pv-req-avg"><span data-i18n="avgSpeedLabel"></span><span>64.2 ± 12.5 tok/s</span></div>
+    </div>
   </div>`,
+  showCompactionCount: `<div class="pv-req-line"><div class="pv-pill pv-req-pill"><span><b>90%</b> <span data-i18n="used"></span></span><span style="display:inline-flex;align-items:baseline"><span class="pv-comp-seg" data-comp-pv>2 压 ·</span><span>458K / 512K</span></span></div></div>`,
+  showConversationUsage: `<div class="pv-detail-card pv-live"><div class="conv-usage-head"><span class="conv-usage-label"><span data-i18n="convUsageLabel"></span> (18)</span><span class="conv-usage-total">1.8M</span></div><div class="conv-usage-bar"><span class="cu-seg cu-read" style="width:74%"></span><span class="cu-seg cu-uncached" style="width:18%"></span><span class="cu-seg cu-out" style="width:8%"></span></div></div>`,
   showUsageActivity: `<div class="pv-usage-heat">${[0, 1, 0, 2, 3, 1, 0, 4, 2, 1, 3, 0, 1, 2, 4, 3, 1, 2].map(level => `<i class="usage-cell" data-level="${level}"></i>`).join('')}</div>`,
   showModelUsage: `<div class="pv-usage-bars">${[[5, 3], [8, 2], [4, 6], [9, 5], [6, 2], [10, 7], [7, 4], [3, 2]].map(([lower, upper]) => `<span><i style="height:${upper}px;background:#e86a24"></i><i style="height:${lower}px;background:#388bfd"></i></span>`).join('')}</div>`,
 };
@@ -507,6 +512,14 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .setting-check input[type="checkbox"]:checked::after { transform: translateX(13px); background: var(--agy-theme-accent, #3b82f6); }
     .setting-check input[type="checkbox"]:focus-visible { outline: 2px solid #388bfd; outline-offset: 1px; }
     .setting-check > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .setting-sub-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted-foreground, #8e8e93); cursor: pointer; }
+    .setting-sub-check input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; margin: 0; flex-shrink: 0; width: 20px; height: 11px; border-radius: 99px; background: color-mix(in srgb, var(--foreground, #ebebeb) 13%, transparent); border: 1px solid color-mix(in srgb, var(--foreground, #ebebeb) 16%, transparent); cursor: pointer; transition: background .18s ease, border-color .18s ease; }
+    .setting-sub-check input[type="checkbox"]::after { content: ""; position: absolute; top: 1px; left: 1px; width: 7px; height: 7px; border-radius: 50%; background: var(--muted-foreground, #8e8e93); transform: translateX(0); transition: transform .18s cubic-bezier(.22,1,.36,1), background .18s ease; }
+    .setting-sub-check input[type="checkbox"]:checked { background: color-mix(in srgb, var(--agy-theme-accent, #3b82f6) 24%, transparent); border-color: color-mix(in srgb, var(--agy-theme-accent, #3b82f6) 65%, transparent); }
+    .setting-sub-check input[type="checkbox"]:checked::after { transform: translateX(9px); background: var(--agy-theme-accent, #3b82f6); }
+    .setting-sub-check input[type="checkbox"]:checked + span { color: var(--foreground, #ebebeb); }
+    .setting-sub-check input[type="checkbox"]:focus-visible { outline: 2px solid #388bfd; outline-offset: 1px; }
+    .setting-sub-check > span { white-space: nowrap; }
     .setting-help-dot { flex-shrink: 0; width: 15px; height: 15px; padding: 0; border-radius: 50%; border: 1px solid var(--border, rgba(142,142,147,.4)); background: transparent; color: var(--muted-foreground, #8e8e93); font: inherit; font-size: 10.5px; line-height: 13px; text-align: center; cursor: help; }
     .metric-help { position: absolute; bottom: calc(100% + 5px); left: 0; z-index: 10; box-sizing: border-box; width: 100%; max-width: 360px; padding: 10px 12px; border: 1px solid var(--border, #444); border-radius: 6px; background: var(--card, #222225); color: var(--foreground, #ebebeb); line-height: 1.5; overflow-wrap: anywhere; box-shadow: 0 3px 12px #0003; visibility: hidden; pointer-events: none; }
     .metric-setting:not([data-help-dismissed]) .setting-head:hover ~ .metric-help,
@@ -608,7 +621,20 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .pv-hq-miss { max-width: 56px; opacity: 1; margin-right: 6px; transition: max-width .22s ease, opacity .18s ease, margin-right .22s ease; }
     .pv-hq-zero { margin-right: 6px; color: #ef4444; font-weight: 600; }
     [data-setting-card="hideUnavailableQuota"][data-checked="true"] .pv-hq-miss { max-width: 0; opacity: 0; margin-right: 0; }
-    [data-setting-card="showCacheHitInFooter"][data-checked="false"] .pv-cache-hit-value { display: none; }
+    .pv-cache-hit-value { display: inline-flex; align-items: center; gap: 3px; max-width: 110px; opacity: 1; overflow: hidden; white-space: nowrap; transition: max-width .22s ease, opacity .18s ease; }
+    [data-setting-card="showCacheHitInFooter"][data-checked="false"] .pv-cache-hit-value { max-width: 0; opacity: 0; }
+    [data-setting-card="showRequestMetrics"] .setting-preview { max-height: 68px; opacity: 1; transition: max-height .22s ease, opacity .18s ease, padding .22s ease; }
+    [data-setting-card="showRequestMetrics"][data-checked="false"] .setting-preview { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; }
+    .pv-req-line { display: flex; flex-direction: column; gap: 4px; }
+    .pv-req-pill.pv-req-box { flex-direction: column; align-items: stretch; gap: 4px; padding: 5px 8px; }
+    .pv-req-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; }
+    .pv-req-avg { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; font-size: 11px; color: var(--muted-foreground, #8e8e93); max-height: 20px; opacity: 1; overflow: hidden; transition: max-height .18s ease, opacity .15s ease; }
+    [data-setting-card="showRequestMetrics"]:has([data-setting-card="showAvgTps"][data-checked="false"]) .pv-req-box { gap: 0; }
+    [data-setting-card="showRequestMetrics"]:has([data-setting-card="showAvgTps"][data-checked="false"]) .pv-req-avg { max-height: 0; opacity: 0; }
+    .pv-comp-seg { display: inline-block; max-width: 52px; opacity: 1; margin-right: 4px; overflow: hidden; white-space: nowrap; color: var(--muted-foreground, #8e8e93); transition: max-width .22s ease, opacity .18s ease, margin-right .22s ease; }
+    [data-setting-card="showCompactionCount"][data-checked="false"] .pv-comp-seg { max-width: 0; opacity: 0; margin-right: 0; }
+    [data-setting-card="showConversationUsage"] .setting-preview { max-height: 64px; opacity: 1; transition: max-height .22s ease, opacity .18s ease, padding .22s ease; }
+    [data-setting-card="showConversationUsage"][data-checked="false"] .setting-preview { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; }
     /* Cache expiry alert: unchecked all neutral, checked 3m+ yellow icon, 4m+ red icon */
     .setting-thresholds { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex-shrink: 0; transition: opacity .18s ease; }
     .setting-threshold-card[data-checked="false"] .setting-thresholds { opacity: .42; pointer-events: none; }
@@ -957,6 +983,19 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .pv-bubble-preview[data-colored="true"] .pv-bubble-msg { background: color-mix(in srgb, var(--pv-bubble-accent) 14%, transparent); border-color: color-mix(in srgb, var(--pv-bubble-accent) 36%, transparent); }
     .pv-bubble-reply { font-size: 11.5px; line-height: 1.45; color: var(--muted-foreground, #9a9aa0); padding-left: 2px; border-left: 2px solid transparent; transition: border-color .18s ease, padding-left .18s ease; }
     .pv-bubble-preview[data-colored="true"] .pv-bubble-reply { padding-left: 8px; border-left-color: color-mix(in srgb, var(--pv-bubble-accent) 58%, transparent); }
+    .generation-avg-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: var(--agy-row-gap); font-size: 13.5px; color: var(--muted-foreground, #8e8e93); }
+    .generation-avg-row[hidden] { display: none; }
+    .generation-avg-row > span:last-child { color: color-mix(in srgb, var(--foreground, #ebebeb) 88%, transparent); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .conv-usage-block { margin-top: 8px; padding-top: 7px; border-top: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.22)) 65%, transparent); font-size: 13.5px; }
+    .conv-usage-block[hidden] { display: none; }
+    .conv-usage-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .conv-usage-label { color: var(--muted-foreground, #8e8e93); }
+    .conv-usage-total { font-weight: 500; font-variant-numeric: tabular-nums; }
+    .conv-usage-bar { display: flex; gap: 1px; height: 4px; border-radius: 99px; overflow: hidden; background: rgba(142,142,147,.18); }
+    .cu-seg { height: 100%; }
+    .cu-read { background: #93c5fd; }
+    .cu-uncached { background: #1d4ed8; }
+    .cu-out { background: #e86a24; }
     @media(pointer:coarse) { .pv-swatch { min-height: 40px; } }
     ${ide ? 'body{padding:4px 8px;--background:var(--vscode-sideBar-background);--foreground:var(--vscode-foreground);--muted-foreground:var(--vscode-descriptionForeground);--border:var(--vscode-widget-border)} #version-panel .version-controls{display:none} .ide-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0} .ide-tools[hidden],.ide-tools [hidden]{display:none} .ide-tools button{font:inherit;padding:3px 7px;border:1px solid var(--border);border-radius:5px;background:transparent;color:inherit;cursor:pointer} .ide-tools small{flex-basis:100%;color:var(--muted-foreground)} #ide-quota-tools{grid-column:1/-1}' : ''}
   </style>
@@ -1071,6 +1110,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
           ${presentation.generationMarkup()}
         </div>
         ${presentation.turnMetricsMarkup()}
+        ${presentation.conversationUsageMarkup()}
       </section>
       <div class="divider"></div>
       <div id="quota-root" class="stats-quota"></div>
@@ -1163,7 +1203,23 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       ['ring', 'ring', PV_SVG.ring],
       ['bar', 'bar', '<span class="pv-ico-bar"><i></i></span>'],
     ])}
-    ${renderCheckCard({ id: 'setting-cache-hit-in-footer', key: 'showCacheHitInFooter', checked: DEFAULT_SETTINGS.showCacheHitInFooter })}
+    <div class="setting-card" data-setting-card="showCacheHitInFooter" data-checked="${DEFAULT_SETTINGS.showCacheHitInFooter}">
+      <div class="setting-head setting-pair-head">
+        <div class="setting-pair-item">
+          <label class="setting-check">
+            <input id="setting-cache-hit-in-footer" name="showCacheHitInFooter" type="checkbox"${DEFAULT_SETTINGS.showCacheHitInFooter ? ' checked' : ''} />
+            <span data-i18n="showCacheHitInFooter"></span>
+          </label>
+        </div>
+        <div class="setting-pair-item" data-setting-card="cacheHitDecimal" data-checked="${DEFAULT_SETTINGS.cacheHitDecimal}">
+          <label class="setting-sub-check">
+            <input id="setting-cache-hit-decimal" name="cacheHitDecimal" type="checkbox"${DEFAULT_SETTINGS.cacheHitDecimal ? ' checked' : ''} />
+            <span data-i18n="cacheHitDecimal"></span>
+          </label>
+        </div>
+      </div>
+      <div class="setting-preview" aria-hidden="true">${PV_CARD_PREVIEW.showCacheHitInFooter}</div>
+    </div>
     <div class="setting-card setting-threshold-card" data-setting-card="showCacheWarnings" data-checked="${DEFAULT_SETTINGS.showCacheWarnings}" data-editing="false">
       <div class="setting-head">
         <label class="setting-check">
@@ -1221,7 +1277,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
           </label>
         </div>
         <div class="setting-pair-item" data-setting-card="speedAnimation" data-checked="false" data-parent-off="false">
-          <label class="setting-check">
+          <label class="setting-sub-check">
             <input id="setting-speed-animation" name="speedAnimation" type="checkbox" aria-describedby="help-speed-pair" />
             <span data-i18n="speedAnimation"></span>
           </label>
@@ -1235,6 +1291,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       </div>
       <div class="metric-help" id="help-speed-pair" role="tooltip" data-i18n="speedPairTip"></div>
     </div>
+    ${renderCheckCard({ id: 'setting-show-compaction-count', key: 'showCompactionCount', checked: DEFAULT_SETTINGS.showCompactionCount })}
     <div class="setting-card setting-option-card" data-setting-card="showContextBreakdown" data-layout-key="contextLayout" data-checked="true" data-layout="columns">
       <div class="setting-head">
         <label class="setting-check"><input id="setting-show-context-breakdown" name="showContextBreakdown" type="checkbox" checked /><span data-i18n="showContextBreakdown"></span></label>
@@ -1250,7 +1307,25 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         </div></div>
       </div>
     </div>
-    ${renderCheckCard({ id: 'setting-show-request-metrics', helpId: 'request-metrics', key: 'showRequestMetrics', tip: 'requestSectionTip', checked: true })}
+    <div class="setting-card metric-setting" data-setting-card="showRequestMetrics" data-checked="true">
+      <div class="setting-head setting-pair-head">
+        <div class="setting-pair-item">
+          <label class="setting-check">
+            <input id="setting-show-request-metrics" name="showRequestMetrics" type="checkbox" checked aria-describedby="help-request-metrics" />
+            <span data-i18n="showRequestMetrics"></span>
+          </label>
+        </div>
+        <div class="setting-pair-item" data-setting-card="showAvgTps" data-checked="${DEFAULT_SETTINGS.showAvgTps}" data-parent-off="false">
+          <label class="setting-sub-check">
+            <input id="setting-show-avg-tps" name="showAvgTps" type="checkbox"${DEFAULT_SETTINGS.showAvgTps ? ' checked' : ''} aria-describedby="help-request-metrics" />
+            <span data-i18n="showAvgTps"></span>
+          </label>
+        </div>
+        <span class="setting-help-dot" aria-hidden="true">?</span>
+      </div>
+      <div class="setting-preview" aria-hidden="true">${PV_CARD_PREVIEW.showRequestMetrics}</div>
+      <div class="metric-help" id="help-request-metrics" role="tooltip" data-i18n="requestSectionTip"></div>
+    </div>
     <div class="setting-card setting-option-card metric-setting" data-setting-card="showTurnMetrics" data-layout-key="turnLayout" data-checked="${DEFAULT_SETTINGS.showTurnMetrics}" data-layout="columns">
       <div class="setting-head">
         <label class="setting-check"><input id="setting-show-turn-metrics" name="showTurnMetrics" type="checkbox"${DEFAULT_SETTINGS.showTurnMetrics ? ' checked' : ''} aria-describedby="help-turn-metrics" /><span data-i18n="showTurnMetrics"></span></label>
@@ -1267,6 +1342,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         </div></div>
       </div>
     </div>
+    ${renderCheckCard({ id: 'setting-show-conversation-usage', key: 'showConversationUsage', checked: DEFAULT_SETTINGS.showConversationUsage })}
 
     <div class="settings-scope" data-settings-scope="quota" data-i18n="quotaCapsuleSection"></div>
     ${renderPickCard('quotaIndicator', [
@@ -2190,6 +2266,8 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       if (pvCtxCrit) pvCtxCrit.textContent = criticalPct + '%';
       const pvQueue = document.querySelector('[data-queue-pv]');
       if (pvQueue) pvQueue.textContent = '×2 ' + (prefs.queueWarnSec ?? 30) + 's';
+      const pvCacheHit = document.querySelector('[data-cache-hit-pv]');
+      if (pvCacheHit) pvCacheHit.textContent = prefs.cacheHitDecimal === true ? '78.5%' : '78%';
       const bubbleColorOn = prefs.customBubbleColorEnabled === true;
       const themeColorVal = prefs.themeColor || 'blue';
       const bubbleHexMap = ${JSON.stringify(Object.fromEntries(BUBBLE_COLOR_PRESETS.map(p => [p.id, p.hex])))};
@@ -2699,18 +2777,19 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       const elapsed = prefs.showTurnMetrics && d.turnMetrics
         ? presentation.turnMetricsText(d.turnMetrics, labels, now).elapsed : '';
       const sig = JSON.stringify([prefsSig, d.contextTokens, d.maxContextTokens, d.cachedIn, d.uncachedIn,
-        d.turn0Tokens, d.totalOutputTokens, d.totalThinkingTokens, d.contextEstimate, generation, d.turnMetrics,
-        alert.contextTone, alert.contextTip, elapsed]);
+        d.turn0Tokens, d.totalOutputTokens, d.totalThinkingTokens, d.contextEstimate, generation, d.avgTps, d.tpsStdDev,
+        d.compactionCount, d.conversationUsage, d.turnMetrics, alert.contextTone, alert.contextTip, elapsed]);
       if (sig !== statsSig) {
         presentation.renderContextTooltips(panel, d, labels);
         presentation.renderAlerts(document.body, d, prefs, labels, now);
-        presentation.renderGeneration(panel, generation, labels, prefs);
+        presentation.renderGeneration(panel, generation, labels, prefs, { avgTps: d.avgTps, tpsStdDev: d.tpsStdDev, measuredRequests: d.measuredSpeedRequests });
         presentation.renderTurnMetrics(panel, d.turnMetrics, labels, prefs, now);
+        presentation.renderConversationUsage(panel, d.conversationUsage, labels, prefs);
         const ctx = presentation.contextBreakdown(d);
         panel.toggleAttribute('data-context-estimated', ctx.estimated);
 
         document.getElementById('used-pct').textContent = ctx.usedPct;
-        document.getElementById('used-fraction').textContent = ctx.usedFrac;
+        document.getElementById('used-fraction').textContent = presentation.compactionPrefix(d.compactionCount, labels, prefs) + ctx.usedFrac;
 
         document.getElementById('seg-read').style.width = ctx.segReadW;
         document.getElementById('seg-out').style.width = ctx.segOutW;
@@ -2865,17 +2944,17 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     }
 
     function updateControlState() {
-      const busy = savingSettings;
       for (const control of document.querySelectorAll('.settings select, .settings input, .settings button:not(.setting-help-dot):not([data-fx-preview])')) {
         const optionCard = control.closest('.setting-option-card');
         const thresholdCard = control.closest('.setting-threshold-card');
         const detailPop = control.closest('.pv-detail-pop');
         const parentDisabled = (control.name === 'speedAnimation' && prefs.showSpeed === false)
+          || (control.name === 'showAvgTps' && prefs.showRequestMetrics === false)
           || (prefs.modelEffortPicker !== true && control.name !== 'modelEffortPicker' && fxSection.contains(control))
           || (!!optionCard && !control.closest('.setting-head > .setting-check, .setting-pair-item') && optionCard.dataset.checked === 'false')
           || (!!thresholdCard && !control.closest('.setting-head > .setting-check, .setting-pair-item') && thresholdCard.dataset.checked === 'false')
           || (!!detailPop && detailPop.dataset.open === 'false');
-        control.disabled = busy || parentDisabled;
+        control.disabled = parentDisabled;
       }
     }
     let sidebarPollTimer = null;

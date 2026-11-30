@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { summarizeGeneration, summarizeSubagentTurnSpeed, summarizeTurnSpeed, summarizeTurnQueue } from './metrics.mjs';
+import { summarizeGeneration, summarizeConversationSpeed, summarizeSubagentTurnSpeed, summarizeTurnSpeed, summarizeTurnQueue } from './metrics.mjs';
 import { classifyRequestError } from './errors.mjs';
 import { summarizeSubagentExecution, summarizeSubagentTurnMetrics, summarizeTurnMetrics } from './turn_metrics.mjs';
 
@@ -294,20 +294,27 @@ export function readConversationSnapshot(dbPath, includeTurnMetrics = true) {
   // Start accumulating from the latest compaction checkpoint so pre-compaction
   // output/thinking tokens do not inflate the active context breakdown.
   let epochStart = 0;
+  const compactionIndices = new Set();
   if (turns.length > 0) {
+    let foundLatestCp = false;
     for (const cp of cpRows) {
       const postIdx = turns.findIndex((t) => t.lastStepIndex >= cp.idx);
       if (postIdx >= 0) {
-        epochStart = postIdx;
-        break;
+        compactionIndices.add(postIdx);
+        if (!foundLatestCp) {
+          epochStart = postIdx;
+          foundLatestCp = true;
+        }
       }
     }
     for (let i = epochStart + 1; i < turns.length; i++) {
       if (turns[i].contextTokens < turns[i - 1].contextTokens * 0.7) {
+        compactionIndices.add(i);
         epochStart = i;
       }
     }
   }
+  const compactionCount = Math.max(cpRows.length, compactionIndices.size);
 
   const latest = turns[turns.length - 1] || {
     uncachedIn: 0,
@@ -376,9 +383,32 @@ export function readConversationSnapshot(dbPath, includeTurnMetrics = true) {
     requestError = visibleLocalRequestError(latestTurnRequest, turnSteps);
   }
 
+  const conversationSpeed = summarizeConversationSpeed(parsedRequests);
+  const conversationUsage = { uncached: 0, cacheRead: 0, cacheWrite: 0, output: 0, total: 0, requests: 0 };
+  const seenUsageIds = new Set();
+  for (const row of rawRows) {
+    const parsed = parseUsageRow(row.data, () => undefined);
+    if (!parsed) continue;
+    if (parsed.id) {
+      if (seenUsageIds.has(parsed.id)) continue;
+      seenUsageIds.add(parsed.id);
+    }
+    conversationUsage.uncached += parsed.uncached;
+    conversationUsage.cacheRead += parsed.cacheRead;
+    conversationUsage.cacheWrite += parsed.cacheWrite;
+    conversationUsage.output += parsed.output;
+    conversationUsage.total += parsed.uncached + parsed.cacheRead + parsed.cacheWrite + parsed.output;
+    conversationUsage.requests++;
+  }
+
   return {
     ...(subagent && { subagent: { model: parsedRequests.at(-1)?.modelDisplayName || '' } }),
     turnSpeed,
+    avgTps: conversationSpeed.avgTps,
+    tpsStdDev: conversationSpeed.tpsStdDev,
+    measuredSpeedRequests: conversationSpeed.measuredRequests,
+    compactionCount,
+    conversationUsage,
     turnQueue,
     turnMetrics: subagent ? childTurnMetrics : includeTurnMetrics
       ? summarizeTurnMetrics(parsedRequests, turnSteps.map(step => ({ ...step, completedAtMs: step.recordedCompletedAtMs })), metricsUserStepIndex, executors) : null,
