@@ -1443,7 +1443,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
           <button type="button" class="pv-launch-btn" id="setting-launch-wallpaper-remove"><span data-i18n="launchWallpaperRemove"></span></button>
         </span>
       </div>
-      <div class="pv-launch-note" id="setting-launch-wallpaper-note" role="status"></div>
+      <div class="pv-launch-note" id="setting-launch-wallpaper-note" role="status" hidden></div>
       <label class="pv-launch-row" data-setting-card="launchLayout"><span class="setting-label" data-i18n="launchLayout"></span>
         <select name="launchLayout"><option value="auto" data-i18n="launchLayoutAuto"></option><option value="side" data-i18n="launchLayoutSide"></option><option value="stacked" data-i18n="launchLayoutStacked"></option></select>
       </label>
@@ -2368,7 +2368,8 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       const launchGreetingInput = document.querySelector('.settings input[name="launchGreeting"]');
       if (launchGreetingInput && (forceInputs || document.activeElement !== launchGreetingInput)) launchGreetingInput.value = String(prefs.launchGreeting || '');
       const launchNote = document.getElementById('setting-launch-wallpaper-note');
-      if (launchNote && launchNote.dataset.error !== 'true') launchNote.textContent = prefs.launchWallpaper === 'custom' ? settingsLabels.launchWallpaperSet : settingsLabels.launchWallpaperNone;
+      // The note only appears for an upload error; the Remove button already shows a picture is set.
+      if (launchNote) launchNote.hidden = launchNote.dataset.error !== 'true';
       const launchRemove = document.getElementById('setting-launch-wallpaper-remove');
       if (launchRemove) launchRemove.hidden = prefs.launchWallpaper !== 'custom';
       const speedCard = document.querySelector('[data-setting-card="showSpeed"]');
@@ -2534,13 +2535,14 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       if (!launchNoteEl) return;
       launchNoteEl.dataset.error = 'true';
       launchNoteEl.textContent = settingsLabels[key] || key;
+      launchNoteEl.hidden = false;
     };
     async function postLaunchWallpaper(body) {
       try {
         const res = await postApi('/api/launch-wallpaper', body);
         const data = await res.json();
         if (!res.ok || data.error) { showLaunchError(data.error === 'size' || data.error === 'type' ? 'launchWallpaperTooBig' : 'launchWallpaperFailed'); return; }
-        if (launchNoteEl) delete launchNoteEl.dataset.error;
+        if (launchNoteEl) { delete launchNoteEl.dataset.error; launchNoteEl.hidden = true; }
         applySettings(data, true);
       } catch { showLaunchError('launchWallpaperFailed'); }
     }
