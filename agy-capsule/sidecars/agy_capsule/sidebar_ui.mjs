@@ -988,6 +988,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     /* One grid for every slider: label and end labels share their columns, so each slider stays on one compact row with aligned tracks. */
     .pv-launch-sliders { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr) max-content; align-items: center; gap: 8px 6px; }
     .pv-launch-srow { display: contents; }
+    .pv-launch-srow[hidden] { display: none; }
     .pv-launch-srow > .setting-label { white-space: nowrap; padding-right: 4px; }
     .pv-launch-srow input { width: 100%; min-width: 0; margin: 0; accent-color: var(--agy-theme-accent, #3b82f6); }
     .pv-launch-end { font-size: 11px; color: var(--muted-foreground, #8e8e93); white-space: nowrap; }
@@ -1447,7 +1448,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         </span>
       </div>
       <label class="pv-launch-row" data-setting-card="launchLayout"><span class="setting-label" data-i18n="launchLayout"></span>
-        <select name="launchLayout"><option value="auto" data-i18n="launchLayoutAuto"></option><option value="side" data-i18n="launchLayoutSide"></option><option value="stacked" data-i18n="launchLayoutStacked"></option></select>
+        <select name="launchLayout"><option value="side" data-i18n="launchLayoutSide"></option><option value="overlay" data-i18n="launchLayoutOverlay"></option></select>
       </label>
       <div class="pv-launch-sliders">
         <label class="pv-launch-srow" data-setting-card="launchPanelWidth"><span class="setting-label" data-i18n="launchPanelWidth"></span>
@@ -2393,6 +2394,8 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       for (const button of document.querySelectorAll('[data-pet-remove]')) button.hidden = !(prefs.inputPetImages || []).includes(button.dataset.petRemove);
       const launchOptions = document.getElementById('setting-launch-options');
       if (launchOptions) launchOptions.hidden = prefs.launchPanel !== true;
+      const launchImageRow = document.querySelector('[data-setting-card="launchImageWidth"]');
+      if (launchImageRow) launchImageRow.hidden = prefs.launchLayout === 'overlay';
       const launchGreetingInput = document.querySelector('.settings textarea[name="launchGreeting"], .settings input[name="launchGreeting"]');
       if (launchGreetingInput) {
         launchGreetingInput.placeholder = settingsLabels.launchGreetingHint || '';

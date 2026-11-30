@@ -186,7 +186,7 @@ export function buildLaunchView({ prefs = {}, quotaGroups = [], usage = null, wa
   return {
     language,
     greeting: launchGreeting(prefs.launchGreeting, new Date(now), language),
-    layout: prefs.launchLayout || 'auto',
+    layout: prefs.launchLayout === 'overlay' ? 'overlay' : 'side',
     width, height: Number(prefs.launchPanelHeight) || 0, imageWidth: Number(prefs.launchImageWidth) || 40, focusY: Number.isFinite(prefs.launchFocusY) ? prefs.launchFocusY : 20,
     accent: ACCENTS[prefs.themeColor] || ACCENTS.blue,
     wallpaperKey,
@@ -203,19 +203,23 @@ export function launchSignature(view) {
 export const LAUNCH_PANEL_CSS = `
 :host{all:initial;position:absolute;z-index:1;display:block;font-family:inherit;color:var(--lp-fg);pointer-events:auto}
 *{box-sizing:border-box}
-.lp{--lp-gem:#4f86e8;--lp-cla:#d0843f;--lp-oth:#3aa67c;--lp-track:rgba(20,24,32,.08);--lp-muted:rgba(34,37,43,.6);--lp-line:rgba(20,24,32,.1);
+.lp{--lp-gem:#4f86e8;--lp-cla:#d0843f;--lp-oth:#3aa67c;--lp-track:rgba(20,24,32,.08);--lp-muted:rgba(34,37,43,.66);--lp-line:rgba(20,24,32,.1);
   position:relative;display:grid;border-radius:20px;overflow:hidden;color:var(--lp-fg);font-size:12.5px;line-height:1.45;
-  background:linear-gradient(100deg,var(--lp-tint) 0%,var(--lp-tint) calc(var(--lp-iw) - 8%),var(--lp-tint2) 62%,var(--lp-bg) 100%);
+  background:var(--lp-tint);
   box-shadow:0 18px 50px -24px rgba(40,30,90,.35),0 0 0 1px var(--lp-line)}
-.lp.dark{--lp-gem:#7fa8f5;--lp-cla:#e39c5c;--lp-oth:#5cc09a;--lp-track:rgba(255,255,255,.1);--lp-muted:rgba(230,232,236,.6);--lp-line:rgba(255,255,255,.09)}
+.lp.dark{--lp-gem:#7fa8f5;--lp-cla:#e39c5c;--lp-oth:#5cc09a;--lp-track:rgba(255,255,255,.1);--lp-muted:rgba(230,232,236,.64);--lp-line:rgba(255,255,255,.09)}
 .lp.side{grid-template-columns:var(--lp-iw) 1fr}
-.lp.stacked{grid-template-rows:minmax(var(--lp-bh),1fr) auto;background:linear-gradient(180deg,var(--lp-tint) 0%,var(--lp-tint2) 55%,var(--lp-bg) 100%)}
+.lp.overlay{grid-template-columns:1fr}
 .lp.bare{grid-template-columns:1fr}
 .img{position:relative;background-repeat:no-repeat;background-size:cover}
-.side .img{-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)}
-.stacked .img{-webkit-mask-image:linear-gradient(180deg,#000 65%,transparent);mask-image:linear-gradient(180deg,#000 65%,transparent)}
+.side .img{-webkit-mask-image:linear-gradient(90deg,#000 58%,rgba(0,0,0,.68) 74%,rgba(0,0,0,.32) 86%,rgba(0,0,0,.08) 95%,transparent);mask-image:linear-gradient(90deg,#000 58%,rgba(0,0,0,.68) 74%,rgba(0,0,0,.32) 86%,rgba(0,0,0,.08) 95%,transparent)}
+.overlay .img{position:absolute;inset:0}
 .info{padding:24px 28px 24px 14px;display:flex;flex-direction:column;justify-content:center;gap:18px;min-width:0}
-.stacked .info,.bare .info{padding:18px 26px 22px}
+.side .info{background:linear-gradient(90deg,var(--lp-tint) 0%,var(--lp-tint2) 100%)}
+/* The picture fills the card; a veil in the picture's own colour keeps the text readable on top of it. */
+.overlay .info{position:relative;background:linear-gradient(100deg,color-mix(in srgb,var(--lp-veil) 86%,transparent) 0%,color-mix(in srgb,var(--lp-veil) 66%,transparent) 50%,color-mix(in srgb,var(--lp-veil) 30%,transparent) 100%)}
+.bare .info{background:linear-gradient(135deg,var(--lp-tint) 0%,var(--lp-tint2) 100%)}
+.overlay .info,.bare .info{padding:22px 28px 24px}
 .greet{font-size:26px;line-height:1.2;font-weight:500;letter-spacing:.02em;color:var(--lp-acc);overflow-wrap:anywhere}
 .meta{font-size:12px;color:var(--lp-muted);margin-top:6px;font-variant-numeric:tabular-nums}
 .cap{font-size:11px;color:var(--lp-muted);letter-spacing:.04em}
@@ -262,9 +266,6 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
   const rgb = a => `rgb(${a.join(',')})`;
   const saturate = (a, k) => { const m = (a[0] + a[1] + a[2]) / 3; return a.map(v => clamp(m + (v - m) * k, 0, 255)); };
   const hexRgb = hex => { const n = parseInt(String(hex).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-  // The same "image size" setting is the image column's share of the width beside the text,
-  // and the banner height (100–220px) above it.
-  const bannerHeight = size => Math.round(100 + (clamp(size, 28, 52) - 28) / 24 * 120);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // The host's own logo and greeting sit above the input box. Hide what is purely decorative there
   // (no buttons, links or fields), keeping its space so nothing else moves.
@@ -318,17 +319,24 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
         const d = ctx.getImageData(0, 0, w, h).data;
-        let r = 0, g = 0, b = 0, weight = 0;
-        for (let p = 0; p < d.length; p += 4) {
-          if (d[p + 3] < 128) continue;
-          const max = Math.max(d[p], d[p + 1], d[p + 2]), min = Math.min(d[p], d[p + 1], d[p + 2]);
-          const light = (0.2126 * d[p] + 0.7152 * d[p + 1] + 0.0722 * d[p + 2]) / 255;
-          if (light < 0.12 || light > 0.92) continue;
-          const sat = max ? (max - min) / max : 0;
-          const wt = sat * sat + 0.02;
-          r += d[p] * wt; g += d[p + 1] * wt; b += d[p + 2] * wt; weight += wt;
-        }
-        if (weight) color = [r / weight, g / weight, b / weight];
+        const sample = (x0, x1, y0, y1) => {
+          let r = 0, g = 0, b = 0, weight = 0;
+          for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+              const p = (y * w + x) * 4;
+              if (d[p + 3] < 128) continue;
+              const max = Math.max(d[p], d[p + 1], d[p + 2]), min = Math.min(d[p], d[p + 1], d[p + 2]);
+              const light = (0.2126 * d[p] + 0.7152 * d[p + 1] + 0.0722 * d[p + 2]) / 255;
+              if (light < 0.12 || light > 0.92) continue;
+              const sat = max ? (max - min) / max : 0;
+              const wt = sat * sat + 0.02;
+              r += d[p] * wt; g += d[p + 1] * wt; b += d[p + 2] * wt; weight += wt;
+            }
+          }
+          return weight ? [r / weight, g / weight, b / weight] : null;
+        };
+        const main = sample(0, w, 0, h);
+        if (main) color = { main, right: sample(Math.floor(w * 0.7), w, 0, h) || main };
       } catch {}
       tints.set(key, color);
       if (analyzing === key) analyzing = '';
@@ -354,19 +362,23 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
   };
   const markup = (v, layout, dark, bg, minHeight, fitWeeks = 0) => {
     const hasImage = Boolean(v.wallpaperKey && wallpaper.key === v.wallpaperKey && wallpaper.url);
-    const base = saturate((hasImage && tints.get(wallpaper.key)) || hexRgb(v.accent), 1.15);
-    const tint = mix(base, bg, dark ? 0.72 : 0.8), tint2 = mix(base, bg, dark ? 0.86 : 0.92);
-    const acc = dark ? mix(base, [255, 255, 255], 0.25) : mix(base, [0, 0, 0], 0.15);
+    const palette = hasImage ? tints.get(wallpaper.key) : null;
+    const mainColor = palette?.main || (Array.isArray(palette) ? palette : null);
+    const edgeColor = layout === 'side' ? (palette?.right || mainColor) : mainColor;
+    const base = saturate(mainColor || hexRgb(v.accent), 1.18);
+    const edge = saturate(edgeColor || hexRgb(v.accent), 1.18);
+    const tint = mix(edge, bg, dark ? 0.52 : 0.56), tint2 = mix(base, bg, dark ? 0.78 : 0.80);
+    const acc = dark ? mix(base, [255, 255, 255], 0.25) : mix(base, [0, 0, 0], 0.22);
     const fg = dark ? [230, 232, 236] : [34, 37, 43];
     const deep = mix(base, [0, 0, 0], dark ? 0 : 0.1);
-    const ramp = [0.72, 0.5, 0.26, 0.02].map(t => rgb(mix(deep, bg, t)));
-    const empty = dark ? 'rgba(255,255,255,.05)' : 'rgba(40,30,80,.05)';
+    const ramp = [0.62, 0.42, 0.22, 0.02].map(t => rgb(mix(deep, bg, t)));
+    const empty = dark ? 'rgba(255,255,255,.07)' : 'rgba(40,30,80,.07)';
     const now = new Date();
     const locale = v.language === 'zh-TW' ? 'zh-TW' : String(v.language).startsWith('zh') ? 'zh-CN' : 'en';
     const time = now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
     const date = now.toLocaleDateString(locale, { month: 'long', day: 'numeric', weekday: 'long' });
     const cls = hasImage ? layout : 'bare';
-    const style = `--lp-bg:${rgb(bg)};--lp-fg:${rgb(fg)};--lp-tint:${rgb(tint)};--lp-tint2:${rgb(tint2)};--lp-acc:${rgb(acc)};--lp-iw:${clamp(v.imageWidth, 20, 60)}%;--lp-bh:${bannerHeight(v.imageWidth)}px;min-height:${minHeight}px`;
+    const style = `--lp-bg:${rgb(bg)};--lp-fg:${rgb(fg)};--lp-tint:${rgb(tint)};--lp-tint2:${rgb(tint2)};--lp-acc:${rgb(acc)};--lp-veil:${rgb(mix(base, bg, dark ? 0.82 : 0.86))};--lp-iw:${clamp(v.imageWidth, 20, 60)}%;min-height:${minHeight}px`;
     let html = `<style>${cssText}</style><div class="lp ${cls}${dark ? ' dark' : ''}" style="${style}">`;
     if (hasImage) html += `<div class="img" style="background-image:url(${wallpaper.url});background-position:50% ${clamp(v.focusY, 0, 100)}%"></div>`;
     html += `<div class="info"><div><div class="greet">${esc(v.greeting)}</div><div class="meta">${esc(time)} · ${esc(date)}</div></div>`;
@@ -449,7 +461,8 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
     const area = scope.getBoundingClientRect(), input = place.box.getBoundingClientRect();
     const width = Math.round(Math.min(view.width, area.width - 48));
     const free = input.top - area.top;
-    const layout = view.layout === 'side' || view.layout === 'stacked' ? view.layout : (width >= 600 ? 'side' : 'stacked');
+    // Too narrow for a picture beside the text: the picture goes behind it instead.
+    const layout = view.layout === 'overlay' || width < 520 ? 'overlay' : 'side';
     if (width < 320 || free < 200) { host.style.display = 'none'; showNative(); return; }
     host.style.display = 'block';
     host.style.width = width + 'px';
