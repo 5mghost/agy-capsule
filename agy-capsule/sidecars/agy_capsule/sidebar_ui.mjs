@@ -1460,6 +1460,9 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         <label class="pv-launch-srow" data-setting-card="launchImageWidth"><span class="setting-label" data-i18n="launchImageWidth"></span>
           <span class="pv-launch-end pv-launch-lo" data-i18n="launchImageSmall"></span><input name="launchImageWidth" type="range" min="28" max="52" step="1" /><span class="pv-launch-end" data-i18n="launchImageLarge"></span>
         </label>
+        <label class="pv-launch-srow" data-setting-card="launchImageFade"><span class="setting-label" data-i18n="launchImageFade"></span>
+          <span class="pv-launch-end pv-launch-lo" data-i18n="launchFadeNone"></span><input name="launchImageFade" type="range" min="0" max="100" step="2" /><span class="pv-launch-end" data-i18n="launchFadeFull"></span>
+        </label>
         <label class="pv-launch-srow" data-setting-card="launchFocusY"><span class="setting-label" data-i18n="launchFocusY"></span>
           <span class="pv-launch-end pv-launch-lo" data-i18n="launchFocusTop"></span><input name="launchFocusY" type="range" min="0" max="100" step="1" /><span class="pv-launch-end" data-i18n="launchFocusBottom"></span>
         </label>
@@ -2396,6 +2399,8 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       if (launchOptions) launchOptions.hidden = prefs.launchPanel !== true;
       const launchImageRow = document.querySelector('[data-setting-card="launchImageWidth"]');
       if (launchImageRow) launchImageRow.hidden = prefs.launchLayout === 'overlay';
+      const launchFadeRow = document.querySelector('[data-setting-card="launchImageFade"]');
+      if (launchFadeRow) launchFadeRow.hidden = prefs.launchLayout === 'overlay';
       const launchGreetingInput = document.querySelector('.settings textarea[name="launchGreeting"], .settings input[name="launchGreeting"]');
       if (launchGreetingInput) {
         launchGreetingInput.placeholder = settingsLabels.launchGreetingHint || '';

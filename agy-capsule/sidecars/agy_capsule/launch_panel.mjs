@@ -187,7 +187,7 @@ export function buildLaunchView({ prefs = {}, quotaGroups = [], usage = null, wa
     language,
     greeting: launchGreeting(prefs.launchGreeting, new Date(now), language),
     layout: prefs.launchLayout === 'overlay' ? 'overlay' : 'side',
-    width, height: Number(prefs.launchPanelHeight) || 0, imageWidth: Number(prefs.launchImageWidth) || 40, focusY: Number.isFinite(prefs.launchFocusY) ? prefs.launchFocusY : 20,
+    width, height: Number(prefs.launchPanelHeight) || 0, imageWidth: Number(prefs.launchImageWidth) || 40, imageFade: Number.isFinite(prefs.launchImageFade) ? prefs.launchImageFade : 42, focusY: Number.isFinite(prefs.launchFocusY) ? prefs.launchFocusY : 20,
     accent: ACCENTS[prefs.themeColor] || ACCENTS.blue,
     wallpaperKey,
     labels: { models: label('lpModels'), week: label('lpWeek'), periods: { week: label('lpPeriodWeek'), month: label('lpPeriodMonth'), all: label('lpPeriodAll') }, noUsage: label('lpNoUsage'), today: label('lpToday'), week: label('lpWeek'), cache: label('lpCache'), weeks: label('lpWeeks'), active: label('lpActive'),
@@ -212,7 +212,6 @@ export const LAUNCH_PANEL_CSS = `
 .lp.overlay{grid-template-columns:1fr}
 .lp.bare{grid-template-columns:1fr}
 .img{position:relative;background-repeat:no-repeat;background-size:cover}
-.side .img{-webkit-mask-image:linear-gradient(90deg,#000 58%,rgba(0,0,0,.68) 74%,rgba(0,0,0,.32) 86%,rgba(0,0,0,.08) 95%,transparent);mask-image:linear-gradient(90deg,#000 58%,rgba(0,0,0,.68) 74%,rgba(0,0,0,.32) 86%,rgba(0,0,0,.08) 95%,transparent)}
 .overlay .img{position:absolute;inset:0}
 .info{padding:24px 28px 24px 14px;display:flex;flex-direction:column;justify-content:center;gap:18px;min-width:0}
 .side .info{background:linear-gradient(90deg,var(--lp-tint) 0%,var(--lp-tint2) 100%)}
@@ -404,9 +403,20 @@ export function createLaunchPanelRuntime(cssText, findFooters = () => []) {
     const date = now.toLocaleDateString(locale, { month: 'long', day: 'numeric', weekday: 'long' });
     const cls = hasImage ? layout : 'bare';
     const isOverlay = cls === 'overlay';
-    const style = `--lp-bg:${rgb(bg)};--lp-fg:${rgb(fg)};--lp-tint:${rgb(tint)};--lp-tint2:${rgb(tint2)};--lp-acc:${rgb(acc)};--lp-veil:${rgb(mix(base, bg, dark ? 0.82 : 0.86))};--lp-iw:${clamp(v.imageWidth, 20, 60)}%;min-height:${minHeight}px`;
+    const fade = clamp(Number.isFinite(v.imageFade) ? v.imageFade : 42, 0, 100);
+    const fadeK = cls === 'side' ? fade / 100 : 1;
+    const lpTint = mix(bg, tint, fadeK), lpTint2 = mix(bg, tint2, fadeK);
+    const style = `--lp-bg:${rgb(bg)};--lp-fg:${rgb(fg)};--lp-tint:${rgb(lpTint)};--lp-tint2:${rgb(lpTint2)};--lp-acc:${rgb(acc)};--lp-veil:${rgb(mix(base, bg, dark ? 0.82 : 0.86))};--lp-iw:${clamp(v.imageWidth, 20, 60)}%;min-height:${minHeight}px`;
     let html = `<style>${cssText}</style><div class="lp ${cls}${dark ? ' dark' : ''}" style="${style}">`;
-    if (hasImage) html += `<div class="img" style="background-image:url(${wallpaper.url});background-position:50% ${clamp(v.focusY, 0, 100)}%"></div>`;
+    if (hasImage) {
+      let imgMask = '';
+      if (layout === 'side' && fade > 0) {
+        const s = 100 - fade;
+        const grad = `linear-gradient(90deg,#000 ${s}%,rgba(0,0,0,.68) ${(s + fade * 0.38).toFixed(1)}%,rgba(0,0,0,.32) ${(s + fade * 0.67).toFixed(1)}%,rgba(0,0,0,.08) ${(s + fade * 0.88).toFixed(1)}%,transparent)`;
+        imgMask = `;-webkit-mask-image:${grad};mask-image:${grad}`;
+      }
+      html += `<div class="img" style="background-image:url(${wallpaper.url});background-position:50% ${clamp(v.focusY, 0, 100)}%${imgMask}"></div>`;
+    }
     html += `<div class="info">`;
     if (isOverlay) {
       html += `<div class="glass lp-head"><div class="greet">${esc(v.greeting)}</div><div class="meta">${esc(time)} · ${esc(date)}</div></div>`;

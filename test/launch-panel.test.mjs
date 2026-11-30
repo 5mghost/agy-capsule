@@ -68,6 +68,8 @@ test('launch settings are validated and off by default', () => {
   assert.equal(normalizeSettings({ launchLayout: 'auto' }).launchLayout, 'side');
   assert.equal(next.launchPanelWidth, 780);
   assert.equal(next.launchFocusY, 35);
+  assert.equal(next.launchImageFade, 42);
+  assert.equal(normalizeSettings({ launchImageFade: 0 }).launchImageFade, 0);
   assert.equal(next.launchGreeting.length, 200);
   assert.ok(!next.launchGreeting.includes('\n'));
 });
