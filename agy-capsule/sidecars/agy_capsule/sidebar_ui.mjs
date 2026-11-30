@@ -978,15 +978,18 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
     .pv-launch-btn { position: relative; display: inline-flex; align-items: center; padding: 3px 9px; font: inherit; font-size: 12px; color: var(--foreground, #ebebeb); background: var(--card, #222225); border: 1px solid var(--border, #444); border-radius: 5px; cursor: pointer; }
     .pv-launch-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
     .pv-launch-btn:focus-within, .pv-launch-btn:focus-visible { outline: 2px solid var(--agy-theme-accent, #3b82f6); outline-offset: 1px; }
-    .pv-launch-row select, .pv-launch-num, .pv-launch-text { font: inherit; font-size: 12px; color: var(--foreground, #ebebeb); background: var(--card, #222225); border: 1px solid var(--border, #444); border-radius: 5px; padding: 3px 7px; }
-    .pv-launch-num { width: 64px; text-align: right; }
+    .pv-launch-row select, .pv-launch-text { font: inherit; font-size: 12px; color: var(--foreground, #ebebeb); background: var(--card, #222225); border: 1px solid var(--border, #444); border-radius: 5px; padding: 3px 7px; }
     .pv-launch-text { width: 100%; }
     .pv-launch-note { font-size: 11.5px; line-height: 1.45; color: var(--muted-foreground, #8e8e93); }
     .pv-launch-note[data-error="true"] { color: #ef4444; }
     .pv-launch-mods { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-    .pv-launch-slider { display: flex; align-items: center; gap: 8px; }
-    .pv-launch-slider input { flex: 1; min-width: 0; accent-color: var(--agy-theme-accent, #3b82f6); }
+    /* One grid for every slider: the end labels share their columns, so all tracks start and end at the same x. */
+    .pv-launch-sliders { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 4px 8px; }
+    .pv-launch-srow { display: contents; }
+    .pv-launch-srow > .setting-label { grid-column: 1 / -1; margin-top: 4px; }
+    .pv-launch-srow input { width: 100%; min-width: 0; margin: 0; accent-color: var(--agy-theme-accent, #3b82f6); }
     .pv-launch-end { font-size: 11px; color: var(--muted-foreground, #8e8e93); white-space: nowrap; }
+    .pv-launch-lo { text-align: right; }
     .pv-launch-mods .setting-check { flex: 0 0 auto; }
     .pv-bubble-left .setting-check { flex: 0 1 auto; }
     .pv-bubble-strip { display: inline-flex; align-items: stretch; flex: none; height: 18px; border-radius: 5px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--border, rgba(142,142,147,.38)) 85%, transparent); transition: opacity .15s ease; }
@@ -1443,16 +1446,20 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       <label class="pv-launch-row" data-setting-card="launchLayout"><span class="setting-label" data-i18n="launchLayout"></span>
         <select name="launchLayout"><option value="auto" data-i18n="launchLayoutAuto"></option><option value="side" data-i18n="launchLayoutSide"></option><option value="stacked" data-i18n="launchLayoutStacked"></option></select>
       </label>
-      <label class="pv-launch-row" data-setting-card="launchPanelWidth"><span class="setting-label" data-i18n="launchPanelWidth"></span><input class="pv-launch-num" name="launchPanelWidth" type="number" min="560" max="960" step="20" inputmode="numeric" /></label>
-      <label class="pv-launch-col" data-setting-card="launchPanelHeight"><span class="setting-label" data-i18n="launchPanelHeight"></span>
-        <span class="pv-launch-slider"><span class="pv-launch-end" data-i18n="launchHeightAuto"></span><input name="launchPanelHeight" type="range" min="0" max="640" step="20" /><span class="pv-launch-end" data-i18n="launchHeightTall"></span></span>
-      </label>
-      <label class="pv-launch-col" data-setting-card="launchImageWidth"><span class="setting-label" data-i18n="launchImageWidth"></span>
-        <span class="pv-launch-slider"><span class="pv-launch-end" data-i18n="launchImageSmall"></span><input name="launchImageWidth" type="range" min="28" max="52" step="1" /><span class="pv-launch-end" data-i18n="launchImageLarge"></span></span>
-      </label>
-      <label class="pv-launch-col" data-setting-card="launchFocusY"><span class="setting-label" data-i18n="launchFocusY"></span>
-        <span class="pv-launch-slider"><span class="pv-launch-end" data-i18n="launchFocusTop"></span><input name="launchFocusY" type="range" min="0" max="100" step="1" /><span class="pv-launch-end" data-i18n="launchFocusBottom"></span></span>
-      </label>
+      <div class="pv-launch-sliders">
+        <label class="pv-launch-srow" data-setting-card="launchPanelWidth"><span class="setting-label" data-i18n="launchPanelWidth"></span>
+          <span class="pv-launch-end pv-launch-lo" data-i18n="launchWidthNarrow"></span><input name="launchPanelWidth" type="range" min="560" max="960" step="20" /><span class="pv-launch-end" data-i18n="launchWidthWide"></span>
+        </label>
+        <label class="pv-launch-srow" data-setting-card="launchPanelHeight"><span class="setting-label" data-i18n="launchPanelHeight"></span>
+          <span class="pv-launch-end pv-launch-lo" data-i18n="launchHeightAuto"></span><input name="launchPanelHeight" type="range" min="0" max="640" step="20" /><span class="pv-launch-end" data-i18n="launchHeightTall"></span>
+        </label>
+        <label class="pv-launch-srow" data-setting-card="launchImageWidth"><span class="setting-label" data-i18n="launchImageWidth"></span>
+          <span class="pv-launch-end pv-launch-lo" data-i18n="launchImageSmall"></span><input name="launchImageWidth" type="range" min="28" max="52" step="1" /><span class="pv-launch-end" data-i18n="launchImageLarge"></span>
+        </label>
+        <label class="pv-launch-srow" data-setting-card="launchFocusY"><span class="setting-label" data-i18n="launchFocusY"></span>
+          <span class="pv-launch-end pv-launch-lo" data-i18n="launchFocusTop"></span><input name="launchFocusY" type="range" min="0" max="100" step="1" /><span class="pv-launch-end" data-i18n="launchFocusBottom"></span>
+        </label>
+      </div>
       <label class="pv-launch-col" data-setting-card="launchGreeting"><span class="setting-label" data-i18n="launchGreeting"></span>
         <input class="pv-launch-text" name="launchGreeting" type="text" maxlength="200" spellcheck="false" autocomplete="off" aria-describedby="setting-launch-greeting-hint" />
       </label>
