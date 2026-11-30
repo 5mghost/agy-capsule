@@ -39,6 +39,7 @@ export const INPUT_PET_CSS = `
 :host{all:initial;position:absolute;z-index:6;display:block;pointer-events:none}
 .pet{position:relative;width:100%;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pet svg{display:block;width:100%;height:auto;overflow:visible;image-rendering:pixelated}
+.pet.dark svg{filter:drop-shadow(0 0 1px rgba(255,255,255,.55))}
 .pet img{display:block;width:100%;height:auto;object-fit:contain;transform-origin:50% 100%}
 .head,.eyes,.zz,.drop,.heart,.spark,.img{transform-box:fill-box}
 .head{transform-origin:50% 100%}
@@ -72,60 +73,61 @@ export const INPUT_PET_CSS = `
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes twinkle{0%{opacity:1}100%{opacity:.15}}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03,.98)}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.67px)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
 @keyframes drip{0%{transform:translateY(-2px);opacity:0}30%{opacity:1}100%{transform:translateY(5px);opacity:0}}
 @keyframes float{0%{transform:translate(0,2px);opacity:0}30%{opacity:1}100%{transform:translate(3px,-6px);opacity:0}}
 @keyframes heart{0%{transform:translateY(2px) scale(.6);opacity:0}30%{opacity:1}100%{transform:translateY(-9px) scale(1);opacity:0}}
 `;
 
-// The built-in sprite: a hand-placed 24×20 pixel chibi of the Gemini-themed character art
-// (cat ears, welding visor, star hair clip, red and gold eyes). The input box's top edge crosses
-// its gloves, which hold on to the edge; everything above it is the head peeking over.
-export const SPRITE = { width: 24, height: 20, edge: 17.4 };
+// The built-in sprite: a slim 32×24 pixel cat in profile, the Gemini character as a cat: blue-violet
+// fur, pink ears and nose, odd eyes (red and gold). It stands on the input box's top edge.
+export const SPRITE = { width: 32, height: 24, edge: 21.6 };
 const PALETTE = {
   O: '#2a2350', E: '#6064e2', I: '#f3a6c0', H: '#6b6ff0', h: '#4c4fc9', L: '#a0a8ff', K: '#c48cf0',
   M: '#8d93a8', m: '#4b5063', V: '#8a5cf5', v: '#cdaaff', S: '#ffe3d6', s: '#f2c4b6',
-  T: '#ffd76a', t: '#7fe3e0', G: '#3f3f55', g: '#b9bcc6', B: '#ff9fb2', W: '#ffffff',
+  T: '#ffd76a', t: '#7fe3e0', G: '#3f3f55', g: '#c3c5d0', C: '#eceaff', N: '#f07c9c', B: '#ff9fb2', W: '#ffffff',
   R: '#e2445c', r: '#9b2140', Y: '#f0b43a', y: '#a8701c', D: '#8cc4f5', Z: '#6064e2', P: '#f06b7c', X: '#ffd76a',
 };
 const SPRITE_ROWS = [
-  '..OO................OO..',
-  '.OEEO......OOOO....OEEO.',
-  '.OEIEO...OOmmmmOO.OEIEO.',
-  '.OEIIEOOOMMMMMMMMOEIIEO.',
-  '.OEIIHOMVVVVVVVVVVMOIEO.',
-  '.OHEHHOMvvVVVVVVVVMOHHO.',
-  '.OHHHHHOMMMMMMMMMMOTTHO.',
-  'OHHLLHHHOOOOOOOOOOTttTO.',
-  'OHLLHHHHHHHHHhHHHHHTTHO.',
-  'OHLHHHhHHHHHHHhHHHHhHHHO',
-  'OHHHHhSSSHHHHHSSShHHHHHO',
-  'OHHHhSSSSSSHHSSSSSShHHHO',
-  'OHHHSSSSSSSSSSSSSSSSHHKO',
-  'OHHhSSSSSSSSSSSSSSSShHKO',
-  'OHHhSSSSSSSSSSSSSSSShHKO',
-  '.OHHSSSSSSSSSSSSSSSSHKO.',
-  '.OHhhSSSSSSSSSSSSSSShKO.',
-  '.GGGGGs...........gggggO',
-  'GGGGGGG..........ggggggg',
-  '.GGGGG............ggggg.',
+  '................................',
+  '...O............................',
+  '...OO....OO.....................',
+  '...OHO..OHIO.............OOO....',
+  '...OIHOOHHIO..............HH....',
+  '...OHHHHHHHO..............HHO...',
+  '...OHHHHHHHO..............HHO...',
+  '..OHHHHHHHHO..............HHO...',
+  '..OHHHHHHHHO..............HO....',
+  '...OHHHHHHHO..............HO....',
+  '...OHHIHHHHO..OOOOOO.....HOH....',
+  '....OOOOHHHHOOHHHHHHOOO.HOH.....',
+  '........OHHHHHHHHHHHHHHOHH......',
+  '.........OHHHHHHHHHHHHHHO.......',
+  '.........OHHHHHHHHHHHHHHO.......',
+  '.........OHOHHHHHHHHHHOHO.......',
+  '.........HH.HHOOOOOOHH.HH.......',
+  '.........HH.HH......HH.HH.......',
+  '.........HH.HH......HH.HH.......',
+  '.........HH.HH......HH.HH.......',
+  '.........HH.HH......HH.HH.......',
+  '.........OO.OO......OO.OO.......',
+  '................................',
+  '................................',
 ];
 // Face and effect layers, switched by mood: { colour: [[x, y], …] }.
 const SPRITE_LAYERS = {
-  open: { O: [[5, 11], [6, 11], [7, 11], [8, 11], [15, 11], [16, 11], [17, 11], [18, 11]],
-    W: [[6, 12], [16, 12]], R: [[7, 12], [6, 13], [7, 13]], r: [[8, 12], [8, 13]], Y: [[17, 12], [16, 13], [17, 13]], y: [[18, 12], [18, 13]] },
-  happy: { O: [[5, 13], [6, 12], [7, 12], [8, 13], [15, 13], [16, 12], [17, 12], [18, 13]] },
-  shut: { O: [[5, 12], [6, 13], [7, 13], [8, 12], [15, 12], [16, 13], [17, 13], [18, 12]] },
-  half: { O: [[5, 10], [6, 10], [7, 11], [8, 11], [18, 10], [17, 10], [16, 11], [15, 11], [6, 12], [7, 12], [16, 12], [17, 12]],
-    R: [[6, 13], [7, 13]], Y: [[16, 13], [17, 13]] },
-  mouth: { O: [[10, 15], [11, 16], [12, 16], [13, 15]] },
-  frown: { O: [[10, 16], [11, 15], [12, 15], [13, 16]] },
-  blush: { B: [[5, 14], [6, 14], [17, 14], [18, 14]] },
-  drop: { D: [[25, 8], [24, 9], [25, 9], [26, 9], [25, 10]] },
-  zz: { Z: [[23, -5], [24, -5], [25, -5], [26, -5], [25, -4], [24, -3], [23, -2], [24, -2], [25, -2], [26, -2], [27, -10], [28, -10], [29, -10], [28, -9], [27, -8], [28, -8], [29, -8]] },
-  heart: { P: [[10, -4], [11, -4], [13, -4], [14, -4], [9, -3], [10, -3], [11, -3], [12, -3], [13, -3], [14, -3], [15, -3], [10, -2], [11, -2], [12, -2], [13, -2], [14, -2], [11, -1], [12, -1], [13, -1], [12, 0]] },
-  spark: { X: [[-2, 5], [-3, 6], [-2, 6], [-1, 6], [-2, 7], [26, 13], [25, 14], [26, 14], [27, 14], [26, 15]] },
+  open: { R: [[4, 8], [4, 9]], Y: [[8, 8], [8, 9]], W: [] },
+  happy: { O: [[3, 9], [4, 8], [5, 9], [7, 9], [8, 8], [9, 9]] },
+  shut: { O: [[3, 8], [4, 9], [5, 8], [7, 8], [8, 9], [9, 8]] },
+  half: { O: [[3, 7], [4, 7], [8, 7], [9, 7]], R: [[4, 9]], Y: [[8, 9]] },
+  mouth: { O: [[5, 11], [6, 11], [7, 11]] },
+  frown: { O: [[5, 12], [6, 11], [7, 12]] },
+  blush: {  },
+  drop: { D: [[13, 4], [12, 5], [13, 5], [14, 5], [13, 6]] },
+  zz: { Z: [[13, 0], [14, 0], [15, 0], [16, 0], [15, 1], [14, 2], [13, 3], [14, 3], [15, 3], [16, 3], [17, -3], [18, -3], [19, -3], [18, -2], [17, -1], [18, -1], [19, -1]] },
+  heart: { P: [[5, -4], [6, -4], [8, -4], [9, -4], [4, -3], [5, -3], [6, -3], [7, -3], [8, -3], [9, -3], [10, -3], [5, -2], [6, -2], [7, -2], [8, -2], [9, -2], [6, -1], [7, -1], [8, -1], [7, 0]] },
+  spark: { X: [[1, 15], [0, 16], [1, 16], [2, 16], [1, 17], [30, 9], [29, 10], [30, 10], [31, 10], [30, 11]] },
 };
 function pixelSvg() {
   const unit = 64 / SPRITE.width, height = SPRITE.height * unit;
@@ -136,7 +138,7 @@ function pixelSvg() {
       if (row[x] === '.') continue;
       let w = 1;
       while (row[x + w] === row[x]) w++;
-      // The gloves stay on the edge while the head moves.
+      // The paw tips: kept as their own group, moving with the rest of the cat.
       if (y >= Math.floor(SPRITE.edge)) hands += rect(x, y, w, PALETTE[row[x]]);
       else body += rect(x, y, w, PALETTE[row[x]]);
       x += w - 1;
@@ -145,7 +147,7 @@ function pixelSvg() {
   const layer = name => `<g class="${name}">${Object.entries(SPRITE_LAYERS[name]).map(([k, pixels]) => pixels.map(([x, y]) => rect(x, y, 1, PALETTE[k])).join('')).join('')}</g>`;
   return `<svg viewBox="0 0 64 ${height.toFixed(2)}" shape-rendering="crispEdges" aria-hidden="true">
 ${layer('zz')}${layer('heart')}${layer('spark')}
-<g class="head">${body}${layer('blush')}<g class="eyes">${layer('open')}${layer('happy')}${layer('shut')}${layer('half')}</g>${layer('mouth')}${layer('frown')}${layer('drop')}</g><g class="hands">${hands}</g>
+<g class="head">${body}${layer('blush')}<g class="eyes">${layer('open')}${layer('happy')}${layer('shut')}${layer('half')}</g>${layer('mouth')}${layer('frown')}${layer('drop')}<g class="hands">${hands}</g></g>
 </svg>`;
 }
 export const PET_SPRITE_SVG = pixelSvg();
