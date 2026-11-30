@@ -1441,7 +1441,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
         <span class="setting-label" data-i18n="launchWallpaper"></span>
         <span class="pv-launch-note" id="setting-launch-wallpaper-note" role="status" hidden></span>
         <span class="pv-launch-actions">
-          <label class="pv-launch-btn"><input id="setting-launch-wallpaper-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" /><span data-i18n="launchWallpaperPick"></span></label>
+          <label class="pv-launch-btn"><input id="setting-launch-wallpaper-file" type="file" accept="image/*" /><span data-i18n="launchWallpaperPick"></span></label>
           <button type="button" class="pv-launch-btn" id="setting-launch-wallpaper-remove"><span data-i18n="launchWallpaperRemove"></span></button>
         </span>
       </div>
@@ -2543,7 +2543,7 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       try {
         const res = await postApi('/api/launch-wallpaper', body);
         const data = await res.json();
-        if (!res.ok || data.error) { showLaunchError(data.error === 'size' || data.error === 'type' ? 'launchWallpaperTooBig' : 'launchWallpaperFailed'); return; }
+        if (!res.ok || data.error) { showLaunchError(data.error === 'size' || data.error === 'type' ? 'launchWallpaperUnreadable' : 'launchWallpaperFailed'); return; }
         if (launchNoteEl) { delete launchNoteEl.dataset.error; launchNoteEl.hidden = true; }
         applySettings(data, true);
       } catch { showLaunchError('launchWallpaperFailed'); }
@@ -2552,12 +2552,27 @@ export function createSidebarHtml({ version: CURRENT_VERSION, releasesUrl: RELEA
       const file = launchFile.files?.[0];
       launchFile.value = '';
       if (!file) return;
-      if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type) || file.size > 6 * 1024 * 1024) { showLaunchError('launchWallpaperTooBig'); return; }
-      const reader = new FileReader();
-      reader.onload = () => void postLaunchWallpaper({ dataUrl: String(reader.result || '') });
-      reader.onerror = () => showLaunchError('launchWallpaperFailed');
-      reader.readAsDataURL(file);
+      void shrinkWallpaper(file).then(dataUrl => postLaunchWallpaper({ dataUrl }), () => showLaunchError('launchWallpaperUnreadable'));
     });
+    // The card never shows more than a few hundred pixels of the picture, so any image is scaled to
+    // at most 1600px on its longest side and saved as WebP (transparency kept) before it is sent.
+    async function shrinkWallpaper(file) {
+      const bitmap = await createImageBitmap(file);
+      try {
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        for (const quality of [0.9, 0.8, 0.7]) {
+          const dataUrl = canvas.toDataURL('image/webp', quality);
+          if (dataUrl.startsWith('data:image/webp') && dataUrl.length < 7_500_000) return dataUrl;
+        }
+        return canvas.toDataURL('image/png');
+      } finally { bitmap.close?.(); }
+    }
     document.getElementById('setting-launch-wallpaper-remove')?.addEventListener('click', () => void postLaunchWallpaper({ remove: true }));
     var modelListSig = '';
     function formatModelListName(name) {
