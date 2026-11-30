@@ -32,8 +32,6 @@ $script:petNext = 0L
 $script:petCol = 0
 $script:petState = ''
 $script:petDragging = $false
-$script:petDragRow = 1
-$script:petDragX = 0
 $script:petGreeting = $true
 $script:petCelebrating = $false
 $atlasTimer = [System.Windows.Threading.DispatcherTimer]::new()
@@ -44,57 +42,53 @@ function Update-AtlasPet {
     $motion = [System.Windows.SystemParameters]::ClientAreaAnimation
     if ($state -ne $script:petState) {
         $script:petCelebrating = $state -eq 'completed' -and $motion
+        $script:petReviewed = $false
         $script:petState = $state
         $script:petRow = -1
     }
     $row = switch ($state) {
         'running' { 7 }
+        'streaming' { 7 }
+        'thinking' { 8 }
+        'waiting' { 6 }
         'queued' { 6 }
         'interrupted' { 6 }
-        'completed' { if ($script:petCelebrating) { 4 } else { 8 } }
+        'completed' { if ($script:petCelebrating) { 4 } elseif ($script:petReviewed) { 0 } else { 8 } }
         'failed' { 5 }
         default { 0 }
     }
     if ($row -ne 0 -or -not $motion) { $script:petGreeting = $false }
-    if ($motion -and $script:petDragging) {
-        $mouseX = [System.Windows.Forms.Cursor]::Position.X
-        if ($mouseX -ne $script:petDragX) { $script:petDragRow = if ($mouseX -gt $script:petDragX) { 1 } else { 2 } }
-        $script:petDragX = $mouseX
-        $row = $script:petDragRow
-    } elseif ($script:petGreeting) {
+    if ($script:petGreeting) {
         $row = 3
-    } elseif ($motion -and $row -eq 0 -and $face.IsLoaded) {
+    } elseif ($motion -and $row -eq 0 -and $state -in 'idle','completed' -and $face.IsLoaded) {
         $cursor = [System.Windows.Forms.Cursor]::Position
         $p = $face.PointFromScreen([System.Windows.Point]::new($cursor.X, $cursor.Y))
         $dx = $p.X - $face.ActualWidth / 2; $dy = $p.Y - $face.ActualHeight / 2
-        $distance2 = $dx*$dx + $dy*$dy
-        if ($distance2 -ge 18*18 -and $distance2 -lt 220*220) {
-            # Clockwise from twelve o'clock, with a neutral zone at the center.
-            $direction = ([int][Math]::Floor([Math]::Atan2($dx, -$dy) * 8 / [Math]::PI + 16.5)) % 16
-            $sprite.Source = $petFrames[(72 + $direction)]
-            $script:petRow = -1
-            return
+        if ($script:petDragging -or ($dx*$dx + $dy*$dy -lt 125*125)) {
+            # Virtual row: waiting frames 01-04, followed by a held pose.
+            $row = 11
         }
     }
+    $sourceRow = if ($row -eq 11) { 6 } else { $row }
     $now = $petClock.ElapsedMilliseconds
     if ($row -ne $script:petRow) {
         $script:petRow = $row; $script:petCol = 0
-        $script:petNext = $now + $petRows[$row][0]
+        $script:petNext = $now + $petRows[$sourceRow][0]
     } elseif ($motion -and $now -ge $script:petNext) {
+        if ($row -eq 11 -and $script:petCol -eq 3) { return }
         $next = $script:petCol + 1
-        if ($next -eq $petRows[$row].Count) {
+        if ($next -eq $petRows[$sourceRow].Count) {
             if ($row -eq 3) { $script:petGreeting = $false; return }
             if ($row -eq 4) { $script:petCelebrating = $false; return }
-            # A drag is a directional glance. Hold the end pose until the
-            # direction changes or the button is released, like review/failure.
-            if ($row -in 1,2,5,8) { return }
+            if ($row -eq 8 -and $state -eq 'completed') { $script:petReviewed = $true; return }
+            if ($row -eq 5) { return }
             $next = 0
         }
         $script:petCol = $next
-        $script:petNext += $petRows[$row][$next]
-        if ($script:petNext -le $now) { $script:petNext = $now + $petRows[$row][$next] }
+        $script:petNext += $petRows[$sourceRow][$next]
+        if ($script:petNext -le $now) { $script:petNext = $now + $petRows[$sourceRow][$next] }
     }
-    $sprite.Source = $petFrames[($row * 8 + $script:petCol)]
+    $sprite.Source = $petFrames[($sourceRow * 8 + $script:petCol)]
 }
 if ($petAtlas) {
     $face.Width = 144; $face.Height = 156
